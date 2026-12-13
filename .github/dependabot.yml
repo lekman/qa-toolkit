@@ -4,8 +4,8 @@ updates:
     directory: /
     schedule:
       interval: cron
-      cronjob: "15 23 */3 * *"
-      timezone: "Europe/London"
+      cronjob: 15 23 */3 * *
+      timezone: Europe/London
     commit-message:
       # Conventional prefix so Release Please files these under Fixes rather
       # than ignoring them.
