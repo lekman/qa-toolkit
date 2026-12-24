@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/lekman/qa-toolkit/compare/qualify-vscode@v0.1.1...qualify-vscode@v0.2.0) (2026-12-24)
+
+
+### Features
+
+* **qualify:** read @AC-&lt;issue&gt;-&lt;n&gt; tags as requirements ([#48](https://github.com/lekman/qa-toolkit/issues/48)) ([c636535](https://github.com/lekman/qa-toolkit/commit/c636535213a2f6604c80c21bdd41398a945ded2c))
+
 ## [0.1.1](https://github.com/lekman/qa-toolkit/compare/qualify-vscode@v0.1.0...qualify-vscode@v0.1.1) (2026-11-22)
 
 

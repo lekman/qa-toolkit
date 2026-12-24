@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/lekman/qa-toolkit/compare/qualify-dotnet@v0.3.0...qualify-dotnet@v0.3.1) (2026-12-24)
+
+
+### Fixes
+
+* **deps:** bump YamlDotNet to 18.1.2 for GHSA-r5w3-c3gf-w53h ([#49](https://github.com/lekman/qa-toolkit/issues/49)) ([0580fb1](https://github.com/lekman/qa-toolkit/commit/0580fb178793ab455d15ac33aa78203cde22328a))
+
 ## [0.3.0](https://github.com/lekman/qa-toolkit/compare/qualify-dotnet@v0.2.0...qualify-dotnet@v0.3.0) (2026-11-28)
 
 
