@@ -40,6 +40,22 @@ Feature: Support
     });
   });
 
+  test("reads @AC-<issue>-<n> as a requirement that stays a tag", () => {
+    const [d] = Discovery.parse(
+      FILE,
+      `Feature: Support
+
+  @REQ-X-001 @AC-123-2 @AC-6 @AC-01-2
+  Scenario: IU-SUPPORT-002 Support sees a new ticket
+    Given a
+    When b
+    Then c
+`,
+    );
+    expect(d?.requirements).toEqual(["REQ-X-001", "AC-123-2"]);
+    expect(d?.tags).toEqual(["AC-01-2", "AC-123-2", "AC-6"]);
+  });
+
   test("a rule's tags apply to its scenarios, and doc strings are skipped", () => {
     const [d] = Discovery.parse(
       FILE,

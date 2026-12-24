@@ -6,6 +6,7 @@ import { Levels, TestIds } from "../levels";
 
 const RISKS: readonly string[] = ["high", "low", "medium"];
 const SCOPES: readonly string[] = ["read", "read-write"];
+const CRITERION = /^@(AC-[1-9]\d*-[1-9]\d*)$/;
 
 /**
  * The declaration rules of section 2.1 of the qualify specification that can
@@ -58,6 +59,15 @@ export class DeclarationRules {
       problems,
       tags: [...new Set(d.tags)].sort(),
     };
+  }
+
+  /**
+   * The requirement a tag such as `@AC-316-1` names, or `undefined` for any
+   * other tag. `@lekman/qualify` reads such tags as requirements in
+   * TypeScript and Gherkin.
+   */
+  static criterion(tag: string): string | undefined {
+    return CRITERION.exec(tag)?.[1];
   }
 
   /**

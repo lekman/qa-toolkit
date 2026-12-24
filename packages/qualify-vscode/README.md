@@ -81,13 +81,14 @@ a folder out, such as one that holds other repositories, set
 | Gherkin                | `Scenario: IU-… title`, tags `@REQ-…` and `@risk-…` | are `.feature` files                               | cucumber-js                         |
 
 Requirements, risk, scope and tags are read when they are written as
-literals. A value held in a variable is left out. An ID held in a variable is
+literals. In TypeScript, a tag `@AC-<issue>-<n>` also counts as a requirement. A value held in a variable is left out. An ID held in a variable is
 an error item, because the ID cannot be known without running the test.
 
 In a feature file, a scenario is a qualification test when its name starts
 with a level prefix. The cucumber adapter of `@lekman/qualify` reads the same
 convention: `@REQ-…` tags are requirements (the tag without its `@`, such as
-`REQ-SUPPORT-001`), `@risk-…` the risk and `@scope-…` the scope. Feature and
+`REQ-SUPPORT-001`), and so are `@AC-<issue>-<n>` tags such as `@AC-316-1`,
+which also stay tags. `@risk-…` the risk and `@scope-…` the scope. Feature and
 rule tags apply to every scenario under them. Only English keywords are read.
 
 ## Install

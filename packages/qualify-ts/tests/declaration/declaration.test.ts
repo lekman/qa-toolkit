@@ -228,6 +228,51 @@ describe("Declarations.validate", () => {
   });
 });
 
+describe("Declarations.validate with @AC- tags", () => {
+  const validate = (fields: Record<string, unknown>) =>
+    Declarations.validate(
+      "OQ",
+      "OQ-A1-001",
+      "t",
+      { ...narrative, scope: "read", ...fields },
+      "s:1",
+    ).declaration;
+
+  test("a tag @AC-<issue>-<n> names a requirement and stays a tag", () => {
+    const d = validate({ tags: ["@AC-123-2", "export"] });
+    expect(d.requirements).toEqual(["AC-123-2"]);
+    expect(d.tags).toEqual(["@AC-123-2", "export"]);
+  });
+
+  test("a requirement named both ways is recorded once, with no error", () => {
+    const d = validate({ requirements: ["AC-123-2"], tags: ["@AC-123-2"] });
+    expect(d.requirements).toEqual(["AC-123-2"]);
+  });
+
+  test("labels that only look like one stay plain tags", () => {
+    const d = validate({
+      tags: ["@AC-6", "@AC-x-1", "@AC-01-2", "@AC-1-2-3", "@ac-1-2"],
+    });
+    expect(d.requirements).toEqual([]);
+    expect(d.tags).toHaveLength(5);
+  });
+
+  test("the caller's requirements are not changed", () => {
+    const requirements = ["R-1"];
+    expect(validate({ requirements, tags: ["@AC-9-1"] }).requirements).toEqual([
+      "R-1",
+      "AC-9-1",
+    ]);
+    expect(requirements).toEqual(["R-1"]);
+  });
+
+  test("two equal entries in requirements are still an error", () => {
+    expect(problems(() => validate({ requirements: ["R", "R"] }))).toEqual([
+      "requirements are duplicated: R",
+    ]);
+  });
+});
+
 describe("Declarations helpers", () => {
   test("display name and ID check", () => {
     expect(Declarations.displayName("OQ-A1-001", "Title")).toBe(
@@ -235,5 +280,16 @@ describe("Declarations helpers", () => {
     );
     expect(Declarations.isTestId("IU-AB-123")).toBe(true);
     expect(Declarations.isTestId("IU-AB-12")).toBe(false);
+  });
+
+  test("criterion", () => {
+    expect(Declarations.criterion("@AC-316-1")).toBe("AC-316-1");
+    for (const tag of [
+      ...["@AC-6", "@AC-x-1", "@AC-01-2", "@AC-1-2-3", "@ac-1-2"],
+      "AC-1-2",
+      "@REQ-1",
+    ]) {
+      expect(Declarations.criterion(tag)).toBeUndefined();
+    }
   });
 });
