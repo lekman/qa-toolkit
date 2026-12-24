@@ -42,6 +42,18 @@ oq(
     });
   });
 
+  test("reads a tag @AC-<issue>-<n> as a requirement, once", () => {
+    const [d] = parse(`import { oq } from "@lekman/qualify/vitest";
+oq("OQ-EXPORT-004", "t", {
+  given: "g", when: "w", then: "t", scope: "read",
+  requirements: ["EXPORT-004", "AC-12-3"],
+  tags: ["@AC-12-3", "@AC-45-1", "@AC-1-2-3"],
+}, () => {});
+`);
+    expect(d?.requirements).toEqual(["EXPORT-004", "AC-12-3", "AC-45-1"]);
+    expect(d?.tags).toEqual(["@AC-1-2-3", "@AC-12-3", "@AC-45-1"]);
+  });
+
   test("picks the runner from the adapter the file imports", () => {
     const body = `iu("IU-AB-001", "t", { given: "g", when: "w", then: "t" }, () => {});`;
     expect(

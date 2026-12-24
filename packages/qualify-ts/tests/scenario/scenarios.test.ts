@@ -112,6 +112,41 @@ describe("Scenarios.declaration", () => {
     expect(narrative.tags).toEqual(["checkout"]);
   });
 
+  test("reads @AC-<issue>-<n> as a requirement that stays a tag", () => {
+    const { narrative } = Scenarios.declaration(
+      scenario({
+        tags: [
+          { name: "@REQ-X-001" },
+          { name: "@AC-123-2" },
+          { name: "@scope-read" },
+        ],
+      }),
+    );
+    expect(narrative.requirements).toEqual(["REQ-X-001", "AC-123-2"]);
+    expect(narrative.tags).toEqual(["AC-123-2"]);
+  });
+
+  test("labels that only look like @AC-<issue>-<n> stay plain tags", () => {
+    const { narrative } = Scenarios.declaration(
+      scenario({
+        tags: [
+          ...["@AC-6", "@AC-x-1", "@AC-01-2", "@AC-1-2-3", "@ac-1-2"].map(
+            (name) => ({ name }),
+          ),
+          { name: "@scope-read" },
+        ],
+      }),
+    );
+    expect(narrative.requirements).toEqual([]);
+    expect(narrative.tags).toEqual([
+      "AC-6",
+      "AC-x-1",
+      "AC-01-2",
+      "AC-1-2-3",
+      "ac-1-2",
+    ]);
+  });
+
   test("leaves scope out when no tag gives it", () => {
     const { narrative } = Scenarios.declaration(
       scenario({ name: "IU-CART-001 A customer buys", tags: [] }),

@@ -66,12 +66,22 @@ export class CallArguments {
     }
     const risk = word("risk");
     const scope = word("scope");
+    const tags = list("tags");
+    const requirements = list("requirements");
+    if (site.language === "typescript") {
+      for (const tag of tags) {
+        const named = DeclarationRules.criterion(tag);
+        if (named !== undefined && !requirements.includes(named)) {
+          requirements.push(named);
+        }
+      }
+    }
     const declaration: Declaration = {
       ...site,
       id,
       problems,
-      requirements: list("requirements"),
-      tags: list("tags"),
+      requirements,
+      tags,
       title,
       ...(risk === undefined ? {} : { risk }),
       ...(scope === undefined ? {} : { scope }),

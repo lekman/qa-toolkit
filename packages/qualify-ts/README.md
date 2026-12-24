@@ -73,6 +73,10 @@ The global setup creates one run ID for every worker (or takes
 before any test starts. The body's second argument is vitest's own test
 context.
 
+A tag `@AC-<issue>-<n>`, such as `tags: ["@AC-316-1"]`, is also recorded as
+the requirement `AC-316-1`, once even when `requirements` names it. The tag
+stays among the tags, so a "not applicable" rule on it still matches.
+
 ## node:test
 
 ```ts
@@ -198,6 +202,7 @@ running in that world, so a step must be a `function`, not an arrow function.
 | The first Then step                | `then`                                                                                          |
 | Every later step                   | One `and` clause each. A later Given or When step keeps its keyword: `When it is undone`.       |
 | `@REQ-<ID>`                        | The requirement `REQ-<ID>`, one tag per requirement.                                            |
+| `@AC-<issue>-<n>`                  | The requirement `AC-<issue>-<n>`, such as `AC-316-1`. It also stays a tag, without the `@`.     |
 | `@risk-high`, `-medium`, `-low`    | `risk`                                                                                          |
 | `@scope-read`, `@scope-read-write` | `scope`: required for OQ and PQ, refused for IQ and IU, as in section 2.1 of the specification. |
 | `@controls-<ID>`                   | `controls`: the ID of the negative test this scenario is the control for.                       |

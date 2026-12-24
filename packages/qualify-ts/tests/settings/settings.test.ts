@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { Declaration } from "../../src/declaration";
 
+import { Declarations } from "../../src/declaration";
 import {
   ConfigurationError,
   Policy,
@@ -216,5 +217,23 @@ describe("Policy", () => {
       { notApplicable: [{ reason: "always" }] },
     );
     expect(Policy.skipReason(declaration(), any)).toBe("always");
+  });
+
+  test("a not applicable rule on an @AC- tag still skips the test", () => {
+    const { declaration: d } = Declarations.validate(
+      "OQ",
+      "OQ-A1-001",
+      "t",
+      { given: "g", when: "w", then: "t", scope: "read", tags: ["@AC-12-3"] },
+      "s:1",
+    );
+    expect(d.requirements).toEqual(["AC-12-3"]);
+    const s = SettingsResolver.resolve(
+      {},
+      {
+        notApplicable: [{ reason: "not in this release", tags: ["@AC-12-3"] }],
+      },
+    );
+    expect(Policy.skipReason(d, s)).toBe("not in this release");
   });
 });

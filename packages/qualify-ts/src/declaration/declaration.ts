@@ -11,6 +11,7 @@ import { Values } from "../values";
 import { DeclarationError } from "./errors";
 
 const ID_PATTERN = /^(IQ|OQ|PQ|IU)-[A-Z][A-Z0-9]{1,15}-[0-9]{3,}$/;
+const CRITERION = /^@(AC-[1-9]\d*-[1-9]\d*)$/;
 const LEVELS: readonly Level[] = ["IQ", "OQ", "PQ", "IU"];
 const SCOPES: readonly Scope[] = ["read", "read-write"];
 const RISKS: readonly Risk[] = ["high", "medium", "low"];
@@ -37,6 +38,16 @@ const stringList = (value: unknown): value is string[] =>
 export class Declarations {
   /** The ID pattern every test ID must match. */
   static readonly ID_PATTERN = ID_PATTERN;
+
+  /**
+   * The requirement a tag such as `@AC-316-1` names, or `undefined` for any
+   * other tag. A tag whose requirement would be longer than 64 characters
+   * names none and stays a plain tag.
+   */
+  static criterion(tag: string): string | undefined {
+    const named = CRITERION.exec(tag)?.[1];
+    return named !== undefined && named.length <= 64 ? named : undefined;
+  }
 
   /** The name the adapter registers a test under: `[<ID>] <title>`. */
   static displayName(id: unknown, title: unknown): string {
@@ -102,6 +113,12 @@ export class Declarations {
       problems.push("risk must be high, medium or low");
     }
     const tags = Declarations.tags(fields.tags, problems);
+    for (const tag of tags) {
+      const named = Declarations.criterion(tag);
+      if (named !== undefined && !requirements.includes(named)) {
+        requirements.push(named);
+      }
+    }
     if (
       fields.controls !== undefined &&
       !Declarations.isTestId(fields.controls)

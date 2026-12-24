@@ -9,7 +9,7 @@ import type {
   ScenarioStep,
 } from "./types";
 
-import { DeclarationError } from "../declaration";
+import { DeclarationError, Declarations } from "../declaration";
 
 const LEVELS: readonly string[] = ["IQ", "OQ", "PQ", "IU"];
 const NAME = /^(\S+)(?:\s+(.*))?$/;
@@ -47,7 +47,9 @@ const single = (
  * as the value its body threw. The scenario name is `<ID> <title>`; the level
  * is the ID's prefix. The steps are the narrative, and tags carry the
  * requirements (`@REQ-…`), risk (`@risk-…`), scope (`@scope-…`) and control
- * (`@controls-…`). Every other tag is recorded as a tag, without its `@`.
+ * (`@controls-…`). A tag `@AC-<issue>-<n>`, such as `@AC-316-1`, names the
+ * requirement `AC-316-1` and stays a tag. Every other tag is recorded as a
+ * tag, without its `@`.
  */
 export class Scenarios {
   /** How the scenario's own errors and skips map to outcomes. */
@@ -212,7 +214,11 @@ export class Scenarios {
       const risk = RISK.exec(tag);
       const scope = SCOPE.exec(tag);
       const control = CONTROLS.exec(tag);
-      if (requirement) requirements.push(requirement[1] as string);
+      const criterion = Declarations.criterion(tag);
+      if (criterion !== undefined) {
+        requirements.push(criterion);
+        free.push(criterion);
+      } else if (requirement) requirements.push(requirement[1] as string);
       else if (risk) risks.push(risk[1] as string);
       else if (scope) scopes.push(scope[1] as string);
       else if (control) controls.push(control[1] as string);

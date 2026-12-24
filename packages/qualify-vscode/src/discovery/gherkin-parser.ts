@@ -35,7 +35,7 @@ const ordered = (steps: readonly string[]): boolean => {
  * Reads the scenarios of a Gherkin feature file that are qualification
  * tests: those whose name starts with a level prefix, such as
  * `IU-SUPPORT-001 Support lists every ticket`. Tags carry the requirements
- * (`@REQ-…`), risk (`@risk-…`) and scope (`@scope-…`), as the cucumber
+ * (`@REQ-…` and `@AC-<issue>-<n>`), risk (`@risk-…`) and scope (`@scope-…`), as the cucumber
  * adapter of `@lekman/qualify` reads them. Feature and rule tags apply to
  * every scenario under them. English keywords only.
  */
@@ -139,7 +139,11 @@ export class GherkinParser {
     const risks: string[] = [];
     const scopes: string[] = [];
     for (const tag of new Set(tags)) {
-      if (/^@REQ-/.test(tag)) requirements.push(tag.slice(1));
+      const criterion = DeclarationRules.criterion(tag);
+      if (criterion !== undefined) {
+        requirements.push(criterion);
+        free.push(criterion);
+      } else if (/^@REQ-/.test(tag)) requirements.push(tag.slice(1));
       else if (tag.startsWith("@risk-")) risks.push(tag.slice(6));
       else if (tag.startsWith("@scope-")) scopes.push(tag.slice(7));
       else if (!tag.startsWith("@controls-")) free.push(tag.slice(1));
