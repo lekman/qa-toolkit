@@ -39,9 +39,14 @@ export class Declarations {
   /** The ID pattern every test ID must match. */
   static readonly ID_PATTERN = ID_PATTERN;
 
-  /** The requirement a tag such as `@AC-316-1` names, or `undefined` for any other tag. */
+  /**
+   * The requirement a tag such as `@AC-316-1` names, or `undefined` for any
+   * other tag. A tag whose requirement would be longer than 64 characters
+   * names none and stays a plain tag.
+   */
   static criterion(tag: string): string | undefined {
-    return CRITERION.exec(tag)?.[1];
+    const named = CRITERION.exec(tag)?.[1];
+    return named !== undefined && named.length <= 64 ? named : undefined;
   }
 
   /** The name the adapter registers a test under: `[<ID>] <title>`. */

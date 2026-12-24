@@ -284,6 +284,8 @@ describe("Declarations helpers", () => {
 
   test("criterion", () => {
     expect(Declarations.criterion("@AC-316-1")).toBe("AC-316-1");
+    expect(Declarations.criterion(`@AC-${"9".repeat(58)}-2`)).toHaveLength(63);
+    expect(Declarations.criterion(`@AC-${"9".repeat(60)}-2`)).toBeUndefined();
     for (const tag of [
       ...["@AC-6", "@AC-x-1", "@AC-01-2", "@AC-1-2-3", "@ac-1-2"],
       "AC-1-2",

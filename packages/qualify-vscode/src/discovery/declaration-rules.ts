@@ -64,10 +64,12 @@ export class DeclarationRules {
   /**
    * The requirement a tag such as `@AC-316-1` names, or `undefined` for any
    * other tag. `@lekman/qualify` reads such tags as requirements in
-   * TypeScript and Gherkin.
+   * TypeScript and Gherkin. A requirement longer than 64 characters is not
+   * read, so such a tag stays a plain tag.
    */
   static criterion(tag: string): string | undefined {
-    return CRITERION.exec(tag)?.[1];
+    const named = CRITERION.exec(tag)?.[1];
+    return named !== undefined && named.length <= 64 ? named : undefined;
   }
 
   /**
