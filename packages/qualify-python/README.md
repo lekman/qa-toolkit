@@ -7,7 +7,7 @@ This is the Python implementation of the
 [qualify specification](../../spec/qualify/README.md), as a pytest plugin. It
 writes the same evidence files as the TypeScript reference
 [@lekman/qualify](../qualify-ts/README.md) and passes the same conformance
-scenarios. Version 0.2.0 is on PyPI.
+scenarios. See [pyproject.toml](pyproject.toml) for the source version.
 
 ## Why
 

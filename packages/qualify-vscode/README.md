@@ -7,8 +7,7 @@ with each language's own runner, and shows each result from the evidence
 record the run wrote. It follows the
 [qualify specification](../../spec/qualify/README.md).
 
-Version 0.1, not released to the Marketplace or Open VSX. Install it from the
-`.vsix`.
+See [package.json](package.json) for the source version. Install the `.vsix`.
 
 ## What It Shows
 
@@ -124,16 +123,16 @@ Run a test, a level, a package or a product from the Testing view. The
 extension runs one command per package and runner, from the package folder,
 with the runner's own ID filter:
 
-| Runner        | Default command                                                     |
-| ------------- | ------------------------------------------------------------------- |
-| `vitest`      | `npx vitest run -t '\[OQ-A-001\]\|\[OQ-A-002\]'`                    |
-| `node-test`   | `node --test --test-name-pattern='\[OQ-A-001\]'`                    |
-| `bun-test`    | `bun test -t '\[OQ-A-001\]'`                                        |
-| `pytest`      | `python -m pytest -k 'OQ-A-001 or OQ-A-002'`                        |
-| `gradle`      | `./gradlew test --tests '*BankFileTest.bankFileKeepsAmounts'`       |
-| `maven`       | `mvn test -Dtest='BankFileTest#bankFileKeepsAmounts'`               |
-| `dotnet`      | `dotnet test --filter 'DisplayName~OQ-A-001\|DisplayName~OQ-A-002'` |
-| `cucumber-js` | `npx cucumber-js --name '^IU-A-001\b'`                              |
+| Runner        | Default command                                                       |
+| ------------- | --------------------------------------------------------------------- |
+| `vitest`      | `npx vitest run -t '\[OQ-AB-001\]\|\[OQ-AB-002\]'`                    |
+| `node-test`   | `node --test --test-name-pattern='\[OQ-AB-001\]'`                     |
+| `bun-test`    | `bun test -t '\[OQ-AB-001\]'`                                         |
+| `pytest`      | `python -m pytest -k 'OQ-AB-001 or OQ-AB-002'`                        |
+| `gradle`      | `./gradlew test --tests '*BankFileTest.bankFileKeepsAmounts'`         |
+| `maven`       | `mvn test -Dtest='BankFileTest#bankFileKeepsAmounts'`                 |
+| `dotnet`      | `dotnet test --filter 'DisplayName~OQ-AB-001\|DisplayName~OQ-AB-002'` |
+| `cucumber-js` | `npx cucumber-js --name '^IU-AB-001\b'`                               |
 
 `npx` becomes `bunx`, `pnpm exec` or `yarn` when the package or a folder above
 it has that tool's lockfile. `python -m pytest` becomes `uv run pytest` or
@@ -278,7 +277,7 @@ step fails, the message says which step and what the CLI printed.
   function, or with its ID in a variable, is not found or not runnable. That
   is the price of building the tree without running anything.
 - **Selection by ID is a pattern.** pytest's `-k` matches a substring, so
-  `OQ-A-001` also selects `OQ-A-0010`. The other runners match the whole ID.
+  `OQ-AB-001` also selects `OQ-AB-0010`. The other runners match the whole ID.
 - **JUnit selects by class and method**, because JUnit cannot select by a
   tag that qualify adds at run time. A test whose method cannot be read is
   not run.

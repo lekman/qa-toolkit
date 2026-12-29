@@ -8,7 +8,7 @@ This is the Java implementation of the
 [qualify specification](../../spec/qualify/README.md). It writes the same
 evidence files as the TypeScript reference,
 [@lekman/qualify](../qualify-ts/README.md), and passes the same conformance
-scenarios. Version 0.2.0 is on Maven Central.
+scenarios. The examples use the version in [gradle.properties](gradle.properties).
 
 ## Why
 
@@ -29,7 +29,7 @@ Gradle (Kotlin DSL):
 
 ```kotlin
 dependencies {
-    testImplementation("com.lekman:qualify:0.2.0")
+    testImplementation("com.lekman:qualify:0.3.0")
 }
 
 tasks.test {
@@ -43,7 +43,7 @@ Maven:
 <dependency>
   <groupId>com.lekman</groupId>
   <artifactId>qualify</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <scope>test</scope>
 </dependency>
 ```
@@ -170,15 +170,15 @@ in the job, which every test JVM inherits, or merge the forks' runs with
 
 ## The CLI
 
-`qualify-0.2.0-cli.jar` holds `merge`, `validate` and `report` with the flags
+`qualify-0.3.0-cli.jar` holds `merge`, `validate` and `report` with the flags
 and exit codes of section 8 of the specification. Maven Central has the
 library only, so build the CLI jar from this folder with `./gradlew cliJar`;
 it is written to `build/libs/`.
 
 ```bash
-java -jar qualify-0.2.0-cli.jar merge --evidence-dir qualification/evidence
-java -jar qualify-0.2.0-cli.jar validate qualification/evidence/test-evidence.json
-java -jar qualify-0.2.0-cli.jar report qualification/evidence/test-evidence.json \
+java -jar qualify-0.3.0-cli.jar merge --evidence-dir qualification/evidence
+java -jar qualify-0.3.0-cli.jar validate qualification/evidence/test-evidence.json
+java -jar qualify-0.3.0-cli.jar report qualification/evidence/test-evidence.json \
   --pdf report.pdf --protocol protocol.yaml --theme plain
 ```
 

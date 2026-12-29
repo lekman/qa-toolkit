@@ -7,8 +7,8 @@
 This is the C# implementation of the
 [qualify specification](../../spec/qualify/README.md). It writes the same
 evidence files as the TypeScript reference, [@lekman/qualify](../qualify-ts/README.md),
-byte for byte, and passes the same 22 conformance scenarios. Version 0.2.0 of
-`Lekman.Qualify` and `Lekman.Qualify.Tool` is on nuget.org.
+and its harness covers 23 conformance scenarios. See
+[Directory.Build.props](Directory.Build.props) for the library and tool version.
 
 ## Why
 
@@ -270,9 +270,8 @@ its dependencies, for both target frameworks.
 
 - Parametrised qualification tests are refused, as the specification asks:
   one ID would map to several records.
-- PDFsharp writes its own name into the PDF's `Producer`:
-  `PDFsharp 6.2.4 (Original: Lekman.Qualify 0.1.0)`. `Creator` holds
-  `Lekman.Qualify 0.1.0`.
+- PDFsharp adds its name to the PDF’s `Producer`. The `Creator` field uses
+  the tool name and assembly version.
 - `run.selection` is not recorded: xUnit does not hand the filter to the test
   case.
 - Sites come from `[CallerFilePath]` and the PDB of a stack frame. A test

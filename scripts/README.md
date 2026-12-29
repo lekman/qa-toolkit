@@ -38,7 +38,9 @@ No list means the check skips and prints why. A contributor who works with no
 clients is never blocked.
 
 CI is the exception. Its `leak-guard` job writes the list from the
-`CLIENT_TERMS` repository secret and fails when the secret is empty. See
+`CLIENT_TERMS` repository secret. If the secret is missing, the job warns and
+skips the check for Dependabot and pull requests from a fork. It fails for
+other runs. See
 [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) for how the secret is set.
 
 ### Why All Three Modes Exist
