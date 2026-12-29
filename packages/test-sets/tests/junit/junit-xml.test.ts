@@ -152,3 +152,10 @@ test("many unterminated literal openers are read in linear time", () => {
   expect(JunitXml.cases("<![CDATA[".repeat(50_000))).toEqual([]);
   expect(performance.now() - started).toBeLessThan(2_000);
 });
+
+test("many self-closing nested suites are merged in linear time", () => {
+  const xml = `<testsuite name="outer">${'<testsuite name="x"/>'.repeat(20_000)}</testsuite>`;
+  const started = performance.now();
+  expect(JunitXml.merge([xml])).toContain(xml);
+  expect(performance.now() - started).toBeLessThan(2_000);
+});

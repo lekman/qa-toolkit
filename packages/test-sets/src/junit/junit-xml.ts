@@ -88,21 +88,24 @@ const closingTag = (markup: string, name: string, from: number): number => {
   const open = `<${name}`;
   const close = `</${name}>`;
   let depth = 1;
-  let i = from;
-  while (i < markup.length) {
-    const nextOpen = markup.indexOf(open, i);
-    const nextClose = markup.indexOf(close, i);
-    if (nextClose < 0) return -1;
+  // Each offset is searched again only after its tag is consumed, so the scan
+  // stays linear in the length of the text.
+  let nextOpen = markup.indexOf(open, from);
+  let nextClose = markup.indexOf(close, from);
+  while (nextClose >= 0) {
     if (nextOpen >= 0 && nextOpen < nextClose) {
       const end = tagEnd(markup, nextOpen);
       if (end < 0) return -1;
       if (opensAt(markup, nextOpen, name) && markup[end - 1] !== "/") depth++;
-      i = end + 1;
+      nextOpen = markup.indexOf(open, end + 1);
+      if (nextClose <= end) nextClose = markup.indexOf(close, end + 1);
       continue;
     }
     depth--;
     if (depth === 0) return nextClose;
-    i = nextClose + close.length;
+    const after = nextClose + close.length;
+    nextClose = markup.indexOf(close, after);
+    if (nextOpen >= 0 && nextOpen < after) nextOpen = markup.indexOf(open, after);
   }
   return -1;
 };
