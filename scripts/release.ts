@@ -152,7 +152,7 @@ async function main(): Promise<void> {
     const published = npmRun(["view", pkg.name, "versions", "--json"]);
     if (published.code !== 0) {
       const detail = published.err || published.out;
-      if (!/\bE404\b/.test(detail))
+      if (!/\bE404\b/.test(`${published.err}\n${published.out}`))
         fail(`Could not look up ${pkg.name}: ${detail}`);
       console.log(
         `  ${pkg.name}@${pkg.version} — not on the registry yet, first publish`,

@@ -62,12 +62,14 @@ that answers the question people actually mean.
 
 ### When a Check Fails Instead of Passing
 
-A check that cannot read what it should scan exits 2, so an error is never
-reported as clean:
+These errors exit 2 instead of reporting clean:
 
-- a term list that is not a valid extended regex;
+- a term list that is not a valid extended regex, in every mode;
 - a revision range for `--messages` that git cannot list;
-- a staged file or a history blob git cannot read.
+- a staged file (`--staged`) or a history blob (`--history`) git cannot read.
+
+Working-tree mode does not yet tell an unreadable file from a file with no
+match, so a file it cannot read can still leave it reporting clean.
 
 Terms match without regard to case in every mode, the commit message
 included. Staged paths are read with NUL separators, so names with spaces,
@@ -80,8 +82,10 @@ TypeScript or ESM file only when the whole file is staged. A partially staged
 file is linted from the index without fixes, so the hook never stages an edit
 the author left out. Its lint errors block the commit.
 
-`bun run hooks` reports a hook as live only when `core.hooksPath` points at
-this repository's `.githooks` or at Trunk, and the hook file is executable.
+`bun run hooks` reports a local hook as live only when `core.hooksPath`
+points at this repository's `.githooks` and the hook file is executable. A
+Trunk hook is live when Trunk owns `core.hooksPath` and fires that hook; its
+file permissions are Trunk's to manage and are not checked.
 `scripts/install-hooks.sh` stops when it cannot make the hooks executable.
 
 `scripts/release.ts` stops when the registry lookup fails for any reason other
