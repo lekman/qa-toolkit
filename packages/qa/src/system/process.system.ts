@@ -8,7 +8,7 @@ export class ShellProcess implements IProcess {
   static git(args: readonly string[], cwd: string): string[] | undefined {
     const r = spawnSync("git", args, { cwd, encoding: "utf8" });
     return r.status === 0
-      ? r.stdout.split("\n").filter((l) => l.length > 0)
+      ? r.stdout.split("\0").filter((l) => l.length > 0)
       : undefined;
   }
 

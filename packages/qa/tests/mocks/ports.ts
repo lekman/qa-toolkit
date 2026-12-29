@@ -32,6 +32,11 @@ export class FilesMock implements IFiles {
     this.resets.push(dir);
   }
 
+  /** By default the fixture files are produced by the command. */
+  async revision(): Promise<string | undefined> {
+    return undefined;
+  }
+
   /** Stores the file. */
   async write(path: string, text: string): Promise<void> {
     this.files.set(path, { mtime: 0, text });

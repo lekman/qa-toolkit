@@ -218,7 +218,10 @@ root, the extension reads it too:
   when the report names one. A test the report does not name is shown as
   not run, and so is every test a case matches when it matches more than
   one. A file name in the report is read as a path, even at the package
-  root.
+  root. A JUnit file or folder that did not change during the run is not
+  read, so an old report cannot pass a new run. When a set's `results` is a
+  folder, the report is `<set>-<package>.xml` in it, the name `qa run` uses
+  (see the qa README for how the package folder is written).
 - **Qualification sets** (IQ, OQ, PQ, IU) lend their `command`, `results`
   folder and `env` to the qualification tests of their package and runner,
   unless `qualify.packages` sets them for that package.

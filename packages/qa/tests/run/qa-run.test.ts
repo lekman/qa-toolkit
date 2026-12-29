@@ -61,6 +61,8 @@ describe("QaRun", () => {
             mtime: 10_000,
             text: JSON.stringify({
               kind: "run",
+              run: { id: "01JZ0000000000000000000000" },
+              tests: [{ level: "IU" }, { level: "IU" }],
               summary: {
                 error: 0,
                 fail: 0,
@@ -146,6 +148,7 @@ describe("QaRun", () => {
             mtime: 0,
             text: JSON.stringify({
               kind: "run",
+              run: { id: "01JZ0000000000000000000000" },
               summary: {
                 error: 1,
                 fail: 0,
@@ -192,6 +195,7 @@ describe("QaRun", () => {
       note: "the command exited with 2",
       status: "fail",
     });
+    expect(await files.read("/r/out/junit.xml")).toContain("<error ");
     const process = new ProcessMock(() => 0);
     const lines: string[] = [];
     const dry = await QaRun.execute(
@@ -215,4 +219,110 @@ describe("ConsoleReport", () => {
       "gone  unit   pytest       none match py",
     ]);
   });
+});
+
+const evidenceRun = (
+  merge: number,
+  id = "01JZ0000000000000000000000",
+  level = "IU",
+  report = 0,
+) => {
+  const files = new FilesMock();
+  const text = JSON.stringify({
+    kind: "run",
+    run: { id },
+    tests: [{ level }],
+    summary: { error: 0, fail: 0, pass: 1, skip: 0, total: 1, verdict: "pass" },
+  });
+  files.files.set("/r/out/evidence/iu/web/test-evidence.json", {
+    mtime: 0,
+    text,
+  });
+  return QaRun.execute(
+    plan.runs.filter((r) => r.set.name === "iu"),
+    OPTIONS,
+    {
+      clock: () => 0,
+      files,
+      log: () => undefined,
+      process: new ProcessMock((command) => {
+        if (command.startsWith("qualify merge")) return merge;
+        return command.startsWith("qualify report") ? report : 0;
+      }),
+    },
+  );
+};
+
+test("a failed merge cannot reuse an old pass", async () => {
+  const result = await evidenceRun(2);
+  expect(result.exitCode).toBe(1);
+});
+
+test("reject a different run ID", async () => {
+  const result = await evidenceRun(0, "01JZ0000000000000000000001");
+  expect(result.exitCode).toBe(1);
+});
+
+test("reject a different qualification level", async () => {
+  const result = await evidenceRun(0, undefined, "IQ");
+  expect(result.exitCode).toBe(1);
+});
+
+test("unchanged JUnit files cannot pass a new run", async () => {
+  const files = new FilesMock(
+    new Map([
+      ["/r/out/junit/unit-app.xml", { mtime: 1, text: junit(0) }],
+      [
+        "/r/svc/build/test-results/test/TEST-old.xml",
+        { mtime: 9999, text: junit(0) },
+      ],
+    ]),
+  );
+  files.revision = async () => "same";
+  const result = await QaRun.execute(plan.runs.slice(0, 2), OPTIONS, {
+    clock: () => 10000,
+    files,
+    log: () => undefined,
+    process: new ProcessMock(() => 0),
+  });
+  expect(result.results.map((r) => r.status)).toEqual(["fail", "fail"]);
+});
+
+test("a blank report fails and leaves an XML error", async () => {
+  const files = new FilesMock();
+  await files.write("/r/out/junit/unit-app.xml", "");
+  const result = await QaRun.execute(plan.runs.slice(0, 1), OPTIONS, {
+    clock: () => 0,
+    files,
+    log: () => undefined,
+    process: new ProcessMock(() => 0),
+  });
+  expect(result.exitCode).toBe(1);
+  expect(await files.read("/r/out/junit.xml")).toContain("<error ");
+});
+
+test("a failed PDF command fails the set", async () => {
+  const result = await evidenceRun(0, undefined, "IU", 2);
+  expect(result.exitCode).toBe(1);
+  expect(result.results[0]?.note).toContain("report exited with 2");
+});
+
+test("wildcard output creates only its parent", async () => {
+  const files = new FilesMock();
+  const dirs: string[] = [];
+  await QaRun.execute(
+    plan.runs.filter((r) => r.set.name === "jvm"),
+    OPTIONS,
+    {
+      clock: () => 0,
+      files: Object.assign(files, {
+        mkdir: async (dir: string) => {
+          dirs.push(dir);
+        },
+      }),
+      log: () => undefined,
+      process: new ProcessMock(() => 0),
+    },
+  );
+  expect(dirs).toEqual(["/r/svc/build/test-results/test"]);
 });

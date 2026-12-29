@@ -53,10 +53,18 @@ export class QaRun {
       QaRun.announce(run, ports);
       // Some runners, such as bun test, do not create the report's folder.
       await ports.files.mkdir(
-        run.format === "junit-xml" && !run.results.includes("*")
-          ? dirname(run.results)
-          : run.results,
+        run.format === "junit-xml" ? dirname(run.results) : run.results,
       );
+      const before = new Map<string, string>();
+      if (run.format === "junit-xml") {
+        const paths = run.results.includes("*")
+          ? await ports.files.list(dirname(run.results), 0)
+          : [run.results];
+        for (const path of paths) {
+          const revision = await ports.files.revision(path);
+          if (revision !== undefined) before.set(path, revision);
+        }
+      }
       const started = ports.clock();
       const exitCode = await ports.process.run(run.command, {
         cwd: run.cwd,
@@ -71,7 +79,14 @@ export class QaRun {
       };
       const result =
         run.format === "junit-xml"
-          ? await QaRun.junit(run, base, started - SKEW_MS, ports, reports)
+          ? await QaRun.junit(
+              run,
+              base,
+              started - SKEW_MS,
+              ports,
+              reports,
+              before,
+            )
           : await QaRun.qualify(run, base, options, ports);
       results.push(result);
     }
@@ -92,13 +107,26 @@ export class QaRun {
   }
 
   /** The counts and verdict of a qualify run file, or `undefined` when it is not one. */
-  static runFileSummary(text: string | undefined): QualifySummary | undefined {
+  static runFileSummary(
+    text: string | undefined,
+    runId?: string,
+    level?: string,
+  ): QualifySummary | undefined {
     if (text === undefined) return undefined;
     try {
       const doc = JSON.parse(text) as {
         kind?: string;
+        run?: { id?: string };
+        tests?: { level: string }[];
         summary?: QualifySummary;
       };
+      if (runId !== undefined && doc.run?.id !== runId) return undefined;
+      if (
+        level !== undefined &&
+        doc.summary?.verdict === "pass" &&
+        !doc.tests?.some((test) => test.level === level)
+      )
+        return undefined;
       return doc.kind === "run" ? doc.summary : undefined;
     } catch {
       return undefined;
@@ -118,6 +146,7 @@ export class QaRun {
     sinceMs: number,
     ports: RunPorts,
     reports: string[],
+    before: ReadonlyMap<string, string>,
   ): Promise<SetResult> {
     const files = run.results.includes("*")
       ? (await ports.files.list(dirname(run.results), sinceMs)).filter((f) =>
@@ -125,11 +154,21 @@ export class QaRun {
         )
       : [run.results];
     const texts: string[] = [];
+    const current: string[] = [];
     for (const file of files) {
+      if (
+        before.has(file) &&
+        before.get(file) === (await ports.files.revision(file))
+      )
+        continue;
       const text = await ports.files.read(file);
-      if (text !== undefined) texts.push(text);
+      if (text !== undefined) {
+        current.push(file);
+        texts.push(text);
+      }
     }
-    if (texts.length === 0) {
+    const summary = JunitXml.summary(texts.flatMap((t) => JunitXml.cases(t)));
+    if (summary.tests === 0) {
       const note = `the command exited with ${base.exitCode ?? "no code"} and left no JUnit XML at ${run.results}`;
       reports.push(
         `<testsuites>${JunitXml.missing(`${run.set.name} (${run.folder})`, note)}</testsuites>`,
@@ -137,11 +176,18 @@ export class QaRun {
       return { ...base, note, results: [], status: "fail", summary: NONE };
     }
     reports.push(...texts);
-    const summary = JunitXml.summary(texts.flatMap((t) => JunitXml.cases(t)));
     const failed = base.exitCode !== 0 || summary.failures + summary.errors > 0;
+    if (base.exitCode !== 0 && summary.failures + summary.errors === 0) {
+      reports.push(
+        JunitXml.missing(
+          `${run.set.name} (${run.folder})`,
+          `the command exited with ${base.exitCode ?? "no code"}`,
+        ),
+      );
+    }
     return {
       ...base,
-      results: files,
+      results: current,
       status: failed ? "fail" : "pass",
       summary,
       ...(base.exitCode !== 0 && summary.failures + summary.errors === 0
@@ -162,12 +208,25 @@ export class QaRun {
       `${options.qualify} merge --evidence-dir ${q(run.results)} --out ${q(runFile)}`,
       { cwd: options.root, env: {} },
     );
-    const summary = QaRun.runFileSummary(await ports.files.read(runFile));
+    if (merged !== 0 && merged !== 1 && merged !== 3) {
+      const note = `qualify merge exited with ${merged ?? "no code"}`;
+      return { ...base, note, results: [], status: "fail", summary: NONE };
+    }
+    const text = await ports.files.read(runFile);
+    const summary = QaRun.runFileSummary(
+      text,
+      run.env.QUALIFY_RUN_ID,
+      run.set.level,
+    );
     if (summary === undefined) {
-      const note = `qualify merge exited with ${merged ?? "no code"} and wrote no run file`;
+      const note =
+        text === undefined
+          ? `qualify merge exited with ${merged ?? "no code"} and wrote no run file`
+          : `no matching run file for ${run.set.level} in ${runFile}`;
       return { ...base, note, results: [], status: "fail", summary: NONE };
     }
     let report: string | undefined;
+    let reportError: string | undefined;
     if (options.report) {
       const pdf = join(
         options.out,
@@ -182,8 +241,14 @@ export class QaRun {
         },
       );
       if (drawn === 0) report = pdf;
+      else
+        reportError = `qualify report exited with ${drawn ?? "no code"} for ${pdf}`;
     }
-    const pass = base.exitCode === 0 && summary.verdict === "pass";
+    const pass =
+      !reportError &&
+      merged === 0 &&
+      base.exitCode === 0 &&
+      summary.verdict === "pass";
     return {
       ...base,
       results: [runFile],
@@ -198,6 +263,7 @@ export class QaRun {
       ...(summary.verdict === "pass"
         ? {}
         : { note: `verdict ${summary.verdict}` }),
+      ...(reportError === undefined ? {} : { note: reportError }),
       ...(report === undefined ? {} : { report }),
     };
   }

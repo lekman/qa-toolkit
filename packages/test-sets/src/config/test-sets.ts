@@ -129,4 +129,14 @@ export class TestSets {
     );
     return { problems, sets };
   }
+
+  /** One distinct result label per package folder. */
+  static slug(folder: string): string {
+    if (folder === ".") return "root";
+    if (folder === "root") return "%72oot";
+    return folder
+      .replace(/%/g, "%25")
+      .replace(/-/g, "%2D")
+      .replace(/[/\\]/g, "-");
+  }
 }

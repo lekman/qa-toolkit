@@ -5,10 +5,6 @@ import { basename, dirname, join } from "node:path";
 
 import type { PlanInput, PlannedRun, PlanResult } from "./types";
 
-/** The folder as one path segment, for file names. */
-const slugOf = (folder: string): string =>
-  folder === "." ? "root" : folder.replace(/[/\\]/g, "-");
-
 /** Fills placeholders in every value of a record. */
 const fillAll = (
   values: Readonly<Record<string, string>> | undefined,
@@ -103,7 +99,7 @@ export class QaPlan {
     input: PlanInput,
   ): PlannedRun {
     const cwd = folder === "." ? input.root : join(input.root, folder);
-    const slug = slugOf(folder);
+    const slug = TestSets.slug(folder);
     const format = TestSets.resultFormat(set);
     const results = QaPlan.results(set, runner, cwd, slug, input.out);
     const junitFile =

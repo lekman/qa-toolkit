@@ -100,6 +100,11 @@ export class ResultFilesMock implements IResultFiles {
   async read(path: string): Promise<string | undefined> {
     return this.files[path]?.text;
   }
+
+  /** By default the fixture files are produced by the command. */
+  async revision(): Promise<string | undefined> {
+    return undefined;
+  }
 }
 
 /** A process that records its commands and returns a fixed exit code. */

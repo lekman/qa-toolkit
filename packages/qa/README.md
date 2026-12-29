@@ -39,7 +39,21 @@ For each set and each package folder it covers, in file order:
    set, `qualify merge` builds the run file from the evidence, and with
    `--report`, `qualify report` draws the PDF into `qa-results/reports/`.
 4. **Writes** `qa-results/junit.xml`, every JUnit report merged, with a
-   failing entry for a set that left none, and `qa-results/summary.json`.
+   failing entry for a set that left none or whose command failed while
+   every test passed, and `qa-results/summary.json`.
+
+A result counts only when this run produced it:
+
+- a JUnit file the command did not write or change, or one with no test
+  cases, counts as missing;
+- a qualification set passes only when `qualify merge` exits 0 and its run
+  file carries this run's ID and at least one record at the set's level;
+- with `--report`, a failed `qualify report` fails the set.
+
+Report files are named after the set and the package folder. A `/` in the
+folder becomes `-`, and a literal `-` or `%` is percent-encoded, so
+`apps/web` gives `apps-web` and `my-app` gives `my%2Dapp`. The root folder is
+`root`, and a folder named `root` is `%72oot`.
 
 ```text
 FAIL  unit    libs/math  2 tests  1 failed  0 errors  0 skipped  0.0 s
@@ -48,7 +62,10 @@ pass  web-oq  apps/web   1 tests  0 failed  0 errors  0 skipped  0.1 s
 1 of 2 failed
 ```
 
-`qa-results/` is emptied at the start of each run. Add it to `.gitignore`.
+`qa` clears only an output folder it marked with `.qa-output`, and refuses
+(exit 2) a non-empty folder without the marker or one that holds the project.
+Move old results aside before the first run after upgrading. Add
+`qa-results/` to `.gitignore`.
 
 ## Options
 
@@ -64,12 +81,12 @@ pass  web-oq  apps/web   1 tests  0 failed  0 errors  0 skipped  0.1 s
 | `--qualify COMMAND` | `npx --yes @lekman/qualify@0.2.0` | How to run the qualify CLI, such as `uv run qualify` in a Python repo |
 | `--config FILE`     | the nearest `qa.yaml`             | Which file to read                                                    |
 
-| Exit code | Meaning                                                   |
-| --------- | --------------------------------------------------------- |
-| 0         | Every set passed                                          |
-| 1         | A command failed, a test failed, or a set left no results |
-| 2         | `qa.yaml` is missing or invalid, or a set cannot run      |
-| 64        | Usage error                                               |
+| Exit code | Meaning                                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0         | Every set passed                                                                                                                                      |
+| 1         | A command failed, a test failed, or a set left no results                                                                                             |
+| 2         | `qa.yaml` is missing or invalid, a set cannot run, git cannot list the changes for `--changed`, or the output folder is not `qa`'s own. Nothing runs. |
+| 64        | Usage error                                                                                                                                           |
 
 ## What It Costs and What It Does Not Do
 

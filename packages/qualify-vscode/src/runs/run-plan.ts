@@ -150,10 +150,7 @@ export class RunPlan {
     const first = tests[0] as ResolvedTest;
     const runner = first.runner;
     const root = first.package.root;
-    const slug =
-      first.package.path === "."
-        ? "root"
-        : first.package.path.replace(/\//g, "-");
+    const slug = TestSets.slug(first.package.path);
     let results: string;
     if (set.results !== undefined) {
       const at = isAbsolute(set.results)
@@ -162,7 +159,7 @@ export class RunPlan {
       results =
         at.endsWith(".xml") || at.includes("*")
           ? at
-          : join(at, `${set.name}.xml`);
+          : join(at, `${set.name}-${slug}.xml`);
     } else if (set.command === undefined && !runner.junit.file.includes("*")) {
       results = join(
         context.resultsDir,
