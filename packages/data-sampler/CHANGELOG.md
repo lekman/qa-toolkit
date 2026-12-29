@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/lekman/qa-toolkit/compare/data-sampler@v0.1.0...data-sampler@v0.1.1) (2026-12-29)
+
+
+### Fixes
+
+* **data-sampler:** refuse a record whose own _meta would hide its grade ([#57](https://github.com/lekman/qa-toolkit/issues/57)) ([74490f5](https://github.com/lekman/qa-toolkit/commit/74490f53619e89d20846dc58c433b347132d418f))
+
 ## 0.1.0 (2026-09-06)
 
 
