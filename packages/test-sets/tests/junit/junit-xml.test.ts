@@ -108,3 +108,21 @@ describe("JunitXml", () => {
     ]);
   });
 });
+
+test("comments and CDATA are not test results", () => {
+  const xml =
+    '<testsuite><!--<testcase name="ghost"/>-->' +
+    '<testcase name="real"><system-out><![CDATA[<failure/>]]></system-out></testcase></testsuite>';
+  expect(JunitXml.cases(xml)).toEqual([
+    { name: "real", suite: "", outcome: "pass" },
+  ]);
+  expect(JunitXml.merge([xml])).toContain("<![CDATA[<failure/>]]>");
+});
+
+test("nested suites retain both closing tags and all cases", () => {
+  const suite =
+    '<testsuite><testsuite><testcase name="a"/></testsuite><testcase name="b"/></testsuite>';
+  const merged = JunitXml.merge([suite]);
+  expect(merged).toContain(suite);
+  expect(JunitXml.cases(merged)).toHaveLength(2);
+});

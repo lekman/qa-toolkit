@@ -41,9 +41,15 @@ const elements = (
 ): { at: number; body: string; closed: boolean; tag: string }[] => {
   const found: { at: number; body: string; closed: boolean; tag: string }[] =
     [];
+  // Keep the offsets into the original text so messages and merged output
+  // retain their literal contents.
+  const markup = text.replace(
+    /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>/g,
+    (literal) => " ".repeat(literal.length),
+  );
   const open = `<${name}`;
   const close = `</${name}>`;
-  let i = text.indexOf(open);
+  let i = markup.indexOf(open);
   while (i >= 0) {
     const after = text[i + open.length];
     const end = text.indexOf(">", i);
@@ -56,16 +62,30 @@ const elements = (
       after !== "\t" &&
       after !== "\r"
     ) {
-      i = text.indexOf(open, i + 1);
+      i = markup.indexOf(open, i + 1);
       continue;
     }
     const tag = text.slice(i + 1, end);
     if (tag.endsWith("/")) {
       found.push({ at: i, body: "", closed: true, tag: tag.slice(0, -1) });
-      i = text.indexOf(open, end);
+      i = markup.indexOf(open, end);
       continue;
     }
-    const stop = text.indexOf(close, end);
+    let stop = markup.indexOf(close, end);
+    if (name === "testsuite") {
+      let nested = markup.indexOf(open, end);
+      while (nested >= 0 && nested < stop) {
+        const tagEnd = markup.indexOf(">", nested);
+        if (tagEnd < 0) break;
+        if (
+          /[\s>]/.test(markup[nested + open.length] ?? "") &&
+          markup[tagEnd - 1] !== "/"
+        ) {
+          stop = markup.indexOf(close, stop + close.length);
+        }
+        nested = markup.indexOf(open, tagEnd + 1);
+      }
+    }
     const bodyEnd = stop < 0 ? text.length : stop;
     found.push({
       at: i,
@@ -73,7 +93,7 @@ const elements = (
       closed: false,
       tag,
     });
-    i = text.indexOf(open, stop < 0 ? text.length : stop);
+    i = markup.indexOf(open, stop < 0 ? text.length : stop);
   }
   return found;
 };
