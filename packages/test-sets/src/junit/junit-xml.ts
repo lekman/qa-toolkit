@@ -105,7 +105,8 @@ const closingTag = (markup: string, name: string, from: number): number => {
     if (depth === 0) return nextClose;
     const after = nextClose + close.length;
     nextClose = markup.indexOf(close, after);
-    if (nextOpen >= 0 && nextOpen < after) nextOpen = markup.indexOf(open, after);
+    if (nextOpen >= 0 && nextOpen < after)
+      nextOpen = markup.indexOf(open, after);
   }
   return -1;
 };
