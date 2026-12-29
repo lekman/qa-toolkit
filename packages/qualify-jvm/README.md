@@ -182,6 +182,12 @@ java -jar qualify-0.2.0-cli.jar report qualification/evidence/test-evidence.json
   --pdf report.pdf --protocol protocol.yaml --theme plain
 ```
 
+`validate` and `report` each refuses a file as invalid input (exit 2) when its `.sha256` sidecar does not
+match or exists but cannot be read, when a test ID does not start with its
+level, or when a run file's `summary` differs from the counts of its `tests`
+and `cases` (section 8 of the specification). `merge` reports a retried test
+whose marker is newer than its record as `DidNotFinish` (section 6.5).
+
 `trace`, the Markdown and JSON trace matrix, is in the TypeScript package:
 `npx @lekman/qualify trace ...`. The Java CLI prints that pointer and exits 64.
 

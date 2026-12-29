@@ -229,6 +229,11 @@ public static partial class QualifyCommands
         try
         {
             bytes = io.ReadBytes(PathOf(io, file));
+            CheckSidecar(io, file, EvidenceFiles.Sha256(bytes));
+        }
+        catch (InputException error)
+        {
+            return [error.Message];
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -245,13 +250,42 @@ public static partial class QualifyCommands
             return [$"not valid JSON ({error.Message})"];
         }
 
+        if (data is JsonObject obj && JsonNode.DeepEquals(obj["kind"], JsonValue.Create("trace")))
+        {
+            return EvidenceSchema.TraceProblems(data).ToList();
+        }
+
         var problems = EvidenceSchema.Problems(data).ToList();
         if (problems.Count == 0)
         {
             problems.AddRange(EvidenceSchema.LevelProblems(data));
         }
 
+        if (problems.Count == 0)
+        {
+            problems.AddRange(SummaryProblems(data));
+        }
+
         return problems;
+    }
+
+    /// <summary>The ways a run file's summary differs from the one its tests and cases give; empty for any other file.</summary>
+    private static List<string> SummaryProblems(JsonNode? data)
+    {
+        if (data is not JsonObject file || !JsonNode.DeepEquals(file["kind"], JsonValue.Create("run")))
+        {
+            return [];
+        }
+
+        var results = new List<JsonObject>();
+        results.AddRange((file["tests"] as JsonArray ?? []).OfType<JsonObject>());
+        results.AddRange((file["cases"] as JsonArray ?? []).OfType<JsonObject>());
+
+        var recorded = file["summary"];
+        return EvidenceMerge.Summary(results)
+            .Where(entry => !JsonNode.DeepEquals(entry.Value, recorded?[entry.Key]))
+            .Select(entry => $"summary.{entry.Key} does not match the results")
+            .ToList();
     }
 
     private static int Report(List<string> args, ICliIO io)
@@ -374,19 +408,20 @@ public static partial class QualifyCommands
         return time;
     }
 
-    /// <summary>Read a run file: its validated content and the digest of its bytes, checking a <c>.sha256</c> sidecar when there is one.</summary>
-    private static (JsonObject Run, string Digest) RunFile(ICliIO io, string path)
+    private static void CheckSidecar(ICliIO io, string path, string digest)
     {
-        var bytes = Read(io, path);
-        var digest = EvidenceFiles.Sha256(bytes);
         byte[]? sidecar = null;
         try
         {
             sidecar = io.ReadBytes(PathOf(io, path) + ".sha256");
         }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return;
+        }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            // No sidecar: nothing to check.
+            throw new InputException($"cannot read {path}.sha256: {error.Message}");
         }
 
         if (sidecar is not null)
@@ -397,6 +432,14 @@ public static partial class QualifyCommands
                 throw new InputException($"{path}: the SHA-256 does not match {path}.sha256");
             }
         }
+    }
+
+    /// <summary>Read a run file: its validated content and the digest of its bytes, checking a <c>.sha256</c> sidecar when there is one.</summary>
+    private static (JsonObject Run, string Digest) RunFile(ICliIO io, string path)
+    {
+        var bytes = Read(io, path);
+        var digest = EvidenceFiles.Sha256(bytes);
+        CheckSidecar(io, path, digest);
 
         JsonNode? data;
         try
@@ -409,6 +452,16 @@ public static partial class QualifyCommands
         }
 
         var problems = EvidenceSchema.Problems(data);
+        if (problems.Count == 0)
+        {
+            problems = EvidenceSchema.LevelProblems(data);
+        }
+
+        if (problems.Count == 0)
+        {
+            problems = SummaryProblems(data);
+        }
+
         if (problems.Count > 0)
         {
             throw new InputException($"{path}: {string.Join("; ", problems)}");

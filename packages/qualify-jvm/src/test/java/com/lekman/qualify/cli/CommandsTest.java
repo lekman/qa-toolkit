@@ -153,6 +153,20 @@ class CommandsTest {
   }
 
   @Test
+  void crashedRetryDoesNotReuseAPass() throws IOException {
+    Testkit.Run run = Testkit.run(Fixtures.Passing.class);
+    String name =
+        run.names().stream().filter(n -> n.endsWith(".started")).findFirst().orElseThrow();
+    Path marker = run.dir().resolve("records").resolve(name);
+    Files.writeString(
+        marker,
+        Files.readString(marker)
+            .replaceFirst(
+                "\"startedAt\": \"[^\"]+\"", "\"startedAt\": \"2030-01-01T00:00:00.000Z\""));
+    assertEquals(1, run(new TestIO(temp), "merge", "--evidence-dir", run.dir().toString()));
+  }
+
+  @Test
   void mergeTurnsAMarkerWithoutARecordIntoDidNotFinish() throws IOException {
     Testkit.Run run = Testkit.run(Fixtures.Passing.class);
     Path records = run.dir().resolve("records");
@@ -166,6 +180,13 @@ class CommandsTest {
     assertEquals(1, run(io, "merge", "--evidence-dir", run.dir().toString()));
     String text = Files.readString(run.dir().resolve("test-evidence.json"));
     assertTrue(text.contains("\"type\": \"DidNotFinish\""));
+  }
+
+  @Test
+  void unreadableSidecarIsInvalid() throws IOException {
+    Files.copy(runFile(), temp.resolve("valid.json"));
+    Files.createDirectory(temp.resolve("valid.json.sha256"));
+    assertEquals(2, run(new TestIO(temp), "validate", "valid.json"));
   }
 
   @Test
@@ -232,6 +253,24 @@ class CommandsTest {
       assertTrue(text.contains(wanted), wanted + " in\n" + text);
     }
     assertFalse(text.contains("Prepared by"));
+  }
+
+  @Test
+  void validateAndReportRejectAnInconsistentSummary() throws IOException {
+    String pass = "\"verdict\": \"pass\"";
+    String text = Files.readString(runFile());
+    assertTrue(text.contains(pass));
+    Files.writeString(temp.resolve("bad.json"), text.replace(pass, "\"verdict\": \"fail\""));
+    assertEquals(2, run(new TestIO(temp), "validate", "bad.json"));
+    assertEquals(2, run(new TestIO(temp), "report", "bad.json", "--pdf", "bad.pdf"));
+  }
+
+  @Test
+  void reportRejectsMismatchedLevels() throws IOException {
+    Files.writeString(
+        temp.resolve("wrong.json"),
+        Files.readString(runFile()).replace("IQ-FIX-001", "OQ-FIX-001"));
+    assertEquals(2, run(new TestIO(temp), "report", "wrong.json", "--pdf", "out.pdf"));
   }
 
   @Test

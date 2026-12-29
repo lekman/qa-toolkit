@@ -10,13 +10,18 @@ namespace Lekman.Qualify.Schema;
 /// </summary>
 public static class EvidenceSchema
 {
-    private static readonly Lazy<JsonSchema> Schema = new(Load);
+    private static readonly Lazy<JsonSchema> Schema = new(() => Load("evidence"));
+    private static readonly Lazy<JsonSchema> Trace = new(() => Load("trace"));
 
     /// <summary>The schema's problems with a document, or an empty list when it is valid.</summary>
-    public static IReadOnlyList<string> Problems(JsonNode? document)
+    public static IReadOnlyList<string> Problems(JsonNode? document) => Evaluate(Schema.Value, document);
+
+    internal static IReadOnlyList<string> TraceProblems(JsonNode? document) => Evaluate(Trace.Value, document);
+
+    private static IReadOnlyList<string> Evaluate(JsonSchema schema, JsonNode? document)
     {
         using var parsed = JsonDocument.Parse(document?.ToJsonString() ?? "null");
-        var results = Schema.Value.Evaluate(parsed.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
+        var results = schema.Evaluate(parsed.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
         if (results.IsValid)
         {
             return [];
@@ -65,10 +70,10 @@ public static class EvidenceSchema
         return problems;
     }
 
-    private static JsonSchema Load()
+    private static JsonSchema Load(string name)
     {
-        using var stream = typeof(EvidenceSchema).Assembly.GetManifestResourceStream("Lekman.Qualify.evidence.schema.json")
-            ?? throw new InvalidOperationException("the evidence schema is not embedded in Lekman.Qualify");
+        using var stream = typeof(EvidenceSchema).Assembly.GetManifestResourceStream($"Lekman.Qualify.{name}.schema.json")
+            ?? throw new InvalidOperationException($"the {name} schema is not embedded in Lekman.Qualify");
         using var reader = new StreamReader(stream);
         return JsonSchema.FromText(reader.ReadToEnd());
     }

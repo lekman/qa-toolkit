@@ -180,6 +180,12 @@ file written), 3 incomplete, 64 usage error. `merge` writes
 `test-evidence.json` and its `.sha256` sidecar. `report` exits 0 whenever it
 writes the PDF, because a failed run needs its report too.
 
+`validate` and `report` each refuses a file as invalid input (exit 2) when its `.sha256` sidecar does not
+match or exists but cannot be read, when a test ID does not start with its
+level, or when a run file's `summary` differs from the counts of its `tests`
+and `cases` (section 8 of the specification). `merge` reports a retried test
+whose marker is newer than its record as `DidNotFinish` (section 6.5).
+
 `qualify trace` is in the TypeScript package only. The Python command prints
 where to find it and exits 64:
 
@@ -303,7 +309,8 @@ A viewport screenshot fits the 1 MiB attachment limit
   for those tests. Values shorter than 6 characters are refused with a
   `RedactionWarning`, because they would redact ordinary words.
 - **`delegate` runs synchronous functions only.** For async code, await it in
-  the test and check its result.
+  the test and check its result. A function that returns a coroutine or another
+  awaitable raises `TypeError`, and the check fails.
 - **Python types with no JSON counterpart.** `Decimal`, `UUID` and paths are
   recorded as strings, an `Enum` as its value, a dataclass as a map of its
   fields, a naive `datetime` as UTC, and anything else as

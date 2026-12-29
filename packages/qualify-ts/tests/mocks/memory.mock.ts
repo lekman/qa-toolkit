@@ -99,7 +99,7 @@ export class MemoryCliIO implements ICliIO {
     if (content === undefined) {
       // Theme files live on disk: the bundled themes and the spec's fixtures.
       if (path.startsWith(REPO)) return new Uint8Array(readFileSync(path));
-      throw new Error(`ENOENT: ${path}`);
+      throw Object.assign(new Error(`ENOENT: ${path}`), { code: "ENOENT" });
     }
     return typeof content === "string"
       ? new Uint8Array(Buffer.from(content))

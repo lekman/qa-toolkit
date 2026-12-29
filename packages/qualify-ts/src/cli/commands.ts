@@ -168,6 +168,21 @@ export class Commands {
     });
   }
 
+  /** Check the counts before a command relies on the recorded verdict. */
+  private static evidenceProblems(data: unknown): string[] {
+    const problems = Schema.evidence(data);
+    if (problems.length === 0) problems.push(...Commands.levels(data));
+    if (problems.length === 0 && (data as RunFile).kind === "run") {
+      const run = data as RunFile;
+      const expected = Merge.summary([...run.tests, ...(run.cases ?? [])]);
+      for (const key of Object.keys(expected) as (keyof typeof expected)[]) {
+        if (run.summary[key] !== expected[key])
+          problems.push(`summary.${key} does not match the results`);
+      }
+    }
+    return problems;
+  }
+
   /** `qualify import junit`: a run file from JUnit XML and LCOV. */
   private static async import(args: string[], io: ICliIO): Promise<number> {
     const [kind, ...rest] = args;
@@ -496,7 +511,7 @@ export class Commands {
     const bytes = await Commands.read(io, path);
     await Commands.sidecar(io, path, bytes);
     const data = Commands.json(path, bytes);
-    const problems = Schema.evidence(data);
+    const problems = Commands.evidenceProblems(data);
     if (problems.length > 0)
       throw new InputError(`${path}: ${problems.join("; ")}`);
     if ((data as { kind: string }).kind !== "run") {
@@ -516,8 +531,9 @@ export class Commands {
     let sidecar: Uint8Array;
     try {
       sidecar = await io.readBytes(`${Commands.path(io, path)}.sha256`);
-    } catch {
-      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+      throw new InputError(`cannot read ${path}.sha256: ${String(error)}`);
     }
     const recorded = text(sidecar).trim().split(/\s+/)[0];
     if (recorded !== sha256(bytes)) {
@@ -592,10 +608,9 @@ export class Commands {
         const data = Commands.json(path, bytes);
         const kind = (data as { kind?: unknown } | null)?.kind;
         const problems =
-          kind === "trace" ? Schema.trace(data) : Schema.evidence(data);
-        if (problems.length === 0 && kind !== "trace") {
-          problems.push(...Commands.levels(data));
-        }
+          kind === "trace"
+            ? Schema.trace(data)
+            : Commands.evidenceProblems(data);
         if (problems.length > 0)
           throw new InputError(`${path}: ${problems.join("; ")}`);
         io.stdout(`valid: ${path}\n`);

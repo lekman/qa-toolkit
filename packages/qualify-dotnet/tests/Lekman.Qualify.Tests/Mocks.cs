@@ -79,7 +79,10 @@ public sealed class MemoryIO : ICliIO
 
     public DateTimeOffset Now() => new(2026, 1, 2, 3, 4, 5, 6, TimeSpan.Zero);
 
+    public string? Unreadable { get; set; }
+
     public byte[] ReadBytes(string path) =>
+        path == Unreadable ? throw new IOException("unreadable") :
         Disk.TryGetValue(path, out var bytes) ? bytes
         : Files.Files.TryGetValue(path, out var written) ? written
         : File.Exists(path) ? File.ReadAllBytes(path)

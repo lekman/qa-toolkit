@@ -227,3 +227,12 @@ def test_run_context_attaches_the_envelope() -> None:
         "target": {},
     }
     assert repr(ctx) == "<qualify.Context OQ-AREA-001 in local>"
+
+
+def test_delegate_refuses_wrapped_coroutine() -> None:
+    async def work() -> None:
+        raise AssertionError
+
+    ctx = make()
+    with pytest.raises(TypeError, match="synchronous"):
+        _ = ctx.delegate("h", "d", lambda: work())
