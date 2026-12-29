@@ -1,5 +1,4 @@
 import {
-  lstat,
   mkdir,
   readdir,
   readFile,
@@ -10,6 +9,9 @@ import {
 import { dirname, join } from "node:path";
 
 import type { IFiles } from "../run";
+
+/** The contents of the marker that says qa owns an output folder. */
+const OWNED = "qa-results\n";
 
 /** Folders a repository scan never enters. */
 const SKIP = new Set([
@@ -84,41 +86,31 @@ export class NodeFiles implements IFiles {
     return readFile(path, "utf8").catch(() => undefined);
   }
 
-  /** Empties the CLI's own output folder. */
+  /**
+   * Empties the CLI's own output folder: one that is empty, or that holds the
+   * `.qa-output` marker qa writes and is not a project folder.
+   */
   async reset(dir: string): Promise<void> {
     await mkdir(dir, { recursive: true });
     const marker = join(dir, ".qa-output");
     const entries = await readdir(dir);
-    if (entries.length > 0) {
-      if (
-        !(await lstat(dir)).isDirectory() ||
-        !entries.includes(".qa-output") ||
-        !(await lstat(marker)).isFile() ||
-        (await readFile(marker, "utf8")) !== "qa-results\n" ||
-        entries.includes("qa.yaml") ||
-        entries.includes(".git")
-      ) {
-        throw new Error(
-          `${dir} is not empty and qa did not create it (no .qa-output marker); move its contents aside or choose another --out`,
-        );
-      }
-      for (const entry of entries) {
-        if (entry !== ".qa-output")
-          await rm(join(dir, entry), { force: true, recursive: true });
-      }
-    } else {
-      await writeFile(marker, "qa-results\n", { flag: "wx" });
+    if (entries.length === 0) {
+      await writeFile(marker, OWNED, { flag: "wx" });
+      return;
     }
-  }
-
-  /** Identify rewrites even when the new report has the same contents. */
-  async revision(path: string): Promise<string | undefined> {
-    try {
-      const info = await stat(path, { bigint: true });
-      return `${info.ino}:${info.mtimeNs}:${info.ctimeNs}`;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-      throw error;
+    // Read the marker once; a folder or a missing file in its place is not ours.
+    const owned =
+      !entries.includes("qa.yaml") &&
+      !entries.includes(".git") &&
+      (await readFile(marker, "utf8").catch(() => undefined)) === OWNED;
+    if (!owned) {
+      throw new Error(
+        `${dir} is not empty and qa did not create it (no .qa-output marker); move its contents aside or choose another --out`,
+      );
+    }
+    for (const entry of entries) {
+      if (entry !== ".qa-output")
+        await rm(join(dir, entry), { force: true, recursive: true });
     }
   }
 
