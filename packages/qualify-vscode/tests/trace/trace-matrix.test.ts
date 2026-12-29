@@ -219,3 +219,15 @@ describe("QualifyCli", () => {
     expect(facts).toEqual({ bun: true, version: "0.1.9" });
   });
 });
+
+test("an isolated merge keeps unmatched markers", async () => {
+  const marker = `${EVIDENCE}/records/${B}__OQ-AB-002__0123abcd.started`;
+  const host = new TraceHostMock({
+    [`${EVIDENCE}/records/${A}__OQ-AB-001__0123abcd.json`]: "{}",
+    [`${EVIDENCE}/records/${B}__OQ-AB-001__0123abcd.json`]: "{}",
+    [marker]: "{}",
+  });
+  host.pickLabel = "OQ · app · 2026-11-22 19:00 UTC";
+  await TraceMatrix.open(host);
+  expect(host.copied[0]?.files).toContain(marker);
+});

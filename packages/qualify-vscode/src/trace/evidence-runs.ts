@@ -19,7 +19,7 @@ import { Globs } from "../workspace";
 const RUN_FILE = "test-evidence.json";
 /** `<runId>__<testId>__<key>.json`, a record in an evidence folder's `records/`. */
 const RECORD =
-  /^([0-9A-HJKMNP-TV-Z]{26})__([A-Z]{2})-[^_]+__[0-9a-f]{8}\.json$/;
+  /^([0-9A-HJKMNP-TV-Z]{26})__([A-Z]{2})-[^_]+__[0-9a-f]{8}\.(?:json|started)$/;
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const ORDER = ["IQ", "OQ", "PQ", "IU"];
 
@@ -65,16 +65,18 @@ export class EvidenceRuns {
             : EvidenceRuns.fromRunFile(folder, file, text, pkg);
         if (run === undefined) continue;
         runs.push(run);
-        merged.add(run.dir);
+        merged.add(`${run.dir}\0${run.runId}`);
       }
       const byDir = new Map<string, string[]>();
       for (const file of new Set(recordFiles)) {
         const dir = dirname(dirname(file));
-        if (!merged.has(dir)) byDir.set(dir, [...(byDir.get(dir) ?? []), file]);
+        byDir.set(dir, [...(byDir.get(dir) ?? []), file]);
       }
       for (const [dir, files] of byDir) {
         const pkg = EvidenceRuns.packageOf(rel(folder.path, dir), locations);
-        runs.push(...EvidenceRuns.fromRecords(folder, dir, files, pkg));
+        for (const run of EvidenceRuns.fromRecords(folder, dir, files, pkg)) {
+          if (!merged.has(`${dir}\0${run.runId}`)) runs.push(run);
+        }
       }
     }
     return runs.sort((a, b) => b.startedMs - a.startedMs);
@@ -110,7 +112,7 @@ export class EvidenceRuns {
       recordsOfOtherRuns: byRun.size > 1,
       runId,
       startedMs: EvidenceRuns.ulidTime(runId),
-      tests: run.files.length,
+      tests: new Set(run.files.map((f) => f.slice(0, f.lastIndexOf(".")))).size,
     }));
   }
 
@@ -168,7 +170,7 @@ export class EvidenceRuns {
   } {
     const bases = locations.map((l) => `${prefix(l.package)}${l.dir}`);
     return {
-      records: bases.map((b) => `${b}/**/records/*__*__*.json`),
+      records: bases.map((b) => `${b}/**/records/*__*__*.{json,started}`),
       runs: bases.map((b) => `${b}/**/${RUN_FILE}`),
     };
   }

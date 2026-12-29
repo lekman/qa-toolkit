@@ -9,6 +9,7 @@ import { WorkspaceScan } from "../../src/workspace";
 import {
   ProcessMock,
   ReporterMock,
+  resolved,
   ResultFilesMock,
   WorkspaceFilesMock,
 } from "../mocks/fixtures";
@@ -279,6 +280,21 @@ describe("runs of sets", () => {
 });
 
 describe("JunitResults", () => {
+  test("one unnamed suite cannot pass two files", () => {
+    const tests = ["a", "b"].map((name) =>
+      resolved({ file: `/ws/app/${name}.ts`, id: `${name}#ok`, title: "ok" }),
+    );
+    expect(
+      JunitResults.records(
+        [{ name: "ok", outcome: "pass", suite: "" }],
+        tests,
+        "run",
+        "file",
+        "now",
+      ),
+    ).toEqual([]);
+  });
+
   test("a case without a file matches by name alone", () => {
     const scanTest = {
       declaration: {
@@ -307,4 +323,19 @@ describe("JunitResults", () => {
       ),
     ).toBe(false);
   });
+});
+
+test("a root file is a path rather than a class name", () => {
+  const item = resolved({ title: "ok" });
+  expect(
+    JunitResults.matches(
+      {
+        file: "a.test.ts",
+        name: "ok",
+        outcome: "pass",
+        suite: "",
+      },
+      item,
+    ),
+  ).toBe(true);
 });

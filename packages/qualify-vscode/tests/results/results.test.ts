@@ -247,3 +247,13 @@ describe("TestResults", () => {
     expect(result.messages[0]?.text).toBe("[/e/phone/IU-A.json] Error: m");
   });
 });
+
+test("a later failure at the same site wins", () => {
+  const records = [
+    ...QualifyEvidence.read("a.json", record(PASS)),
+    ...QualifyEvidence.read("b.json", record({ ...PASS, outcome: "fail" })),
+  ];
+  expect(TestResults.forTest(PASS.id, records, window, "").outcome).toBe(
+    "fail",
+  );
+});

@@ -49,7 +49,10 @@ describe("EvidenceRuns", () => {
         { dir: "e", package: "." },
       ]),
     ).toEqual({
-      records: ["**/q/e/**/records/*__*__*.json", "e/**/records/*__*__*.json"],
+      records: [
+        "**/q/e/**/records/*__*__*.{json,started}",
+        "e/**/records/*__*__*.{json,started}",
+      ],
       runs: ["**/q/e/**/test-evidence.json", "e/**/test-evidence.json"],
     });
   });
@@ -153,4 +156,16 @@ describe("EvidenceRuns", () => {
       [B, 2, true],
     ]);
   });
+});
+
+test("a merged file cannot hide another run in its directory", async () => {
+  const dir = "/ws/qualification/evidence";
+  const host = new TraceHostMock({
+    [`${dir}/test-evidence.json`]: runFile(A, "2026-11-22T18:41:00Z", ["IQ"]),
+    [`${dir}/records/${A}__IQ-AB-001__0123abcd.json`]: "{}",
+    [`${dir}/records/${B}__IQ-AB-001__0123abcd.json`]: "{}",
+  });
+  const runs = await EvidenceRuns.find(host, [folder()]);
+  expect(runs.map((run) => run.runId)).toEqual([B, A]);
+  expect(runs[0]?.recordsOfOtherRuns).toBe(true);
 });

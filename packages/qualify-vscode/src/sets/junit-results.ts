@@ -41,7 +41,9 @@ export class JunitResults {
         : [c.suite, c.classname];
     const candidates = named
       .filter((v): v is string => v !== undefined && v.length > 0)
-      .map((v) => (/[/\\]/.test(v) ? stem(v) : v.replace(/\./g, "/")));
+      .map((v) =>
+        v === c.file || /[/\\]/.test(v) ? stem(v) : v.replace(/\./g, "/"),
+      );
     if (candidates.length === 0) return true;
     return candidates.some((k) => file.endsWith(k) || k.endsWith(file));
   }
@@ -54,32 +56,32 @@ export class JunitResults {
     path: string,
     endedAt: string,
   ): TestRecord[] {
-    return cases.flatMap((c) =>
-      tests
-        .filter((t) => JunitResults.matches(c, t))
-        .map((t): TestRecord => ({
-          checks: [],
-          endedAt,
-          id: t.declaration.id,
-          outcome: c.outcome,
-          path,
-          runId,
-          ...(c.time === undefined
-            ? {}
-            : { durationMs: Math.round(c.time * 1000) }),
-          ...(c.outcome === "fail" || c.outcome === "error"
-            ? {
-                error: {
-                  message: c.message ?? "",
-                  site: null,
-                  type: c.outcome === "fail" ? "Failure" : "Error",
-                },
-              }
-            : {}),
-          ...(c.outcome === "skip"
-            ? { skipReason: c.message ?? "skipped by the runner" }
-            : {}),
-        })),
-    );
+    return cases.flatMap((c) => {
+      const matches = tests.filter((t) => JunitResults.matches(c, t));
+      if (matches.length !== 1) return [];
+      return matches.map((t): TestRecord => ({
+        checks: [],
+        endedAt,
+        id: t.declaration.id,
+        outcome: c.outcome,
+        path,
+        runId,
+        ...(c.time === undefined
+          ? {}
+          : { durationMs: Math.round(c.time * 1000) }),
+        ...(c.outcome === "fail" || c.outcome === "error"
+          ? {
+              error: {
+                message: c.message ?? "",
+                site: null,
+                type: c.outcome === "fail" ? "Failure" : "Error",
+              },
+            }
+          : {}),
+        ...(c.outcome === "skip"
+          ? { skipReason: c.message ?? "skipped by the runner" }
+          : {}),
+      }));
+    });
   }
 }
