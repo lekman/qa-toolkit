@@ -410,7 +410,7 @@ public static partial class QualifyCommands
 
     private static void CheckSidecar(ICliIO io, string path, string digest)
     {
-        byte[]? sidecar = null;
+        byte[] sidecar;
         try
         {
             sidecar = io.ReadBytes(PathOf(io, path) + ".sha256");
@@ -424,13 +424,10 @@ public static partial class QualifyCommands
             throw new InputException($"cannot read {path}.sha256: {error.Message}");
         }
 
-        if (sidecar is not null)
+        var recorded = Encoding.UTF8.GetString(sidecar).Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        if (recorded != digest)
         {
-            var recorded = Encoding.UTF8.GetString(sidecar).Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-            if (recorded != digest)
-            {
-                throw new InputException($"{path}: the SHA-256 does not match {path}.sha256");
-            }
+            throw new InputException($"{path}: the SHA-256 does not match {path}.sha256");
         }
     }
 
