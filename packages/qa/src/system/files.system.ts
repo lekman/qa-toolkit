@@ -114,6 +114,17 @@ export class NodeFiles implements IFiles {
     }
   }
 
+  /** Identify rewrites even when the new report has the same contents. */
+  async revision(path: string): Promise<string | undefined> {
+    try {
+      const info = await stat(path, { bigint: true });
+      return `${info.ino}:${info.mtimeNs}:${info.ctimeNs}`;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      throw error;
+    }
+  }
+
   /** Writes a file, creating its folder. */
   async write(path: string, text: string): Promise<void> {
     await mkdir(dirname(path), { recursive: true });
