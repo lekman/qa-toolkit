@@ -153,7 +153,9 @@ folder that changed during the run:
 - a test the run left no record for is shown as skipped, with "not run" and
   the command's exit code in its output;
 - a test with several records, such as one per viewport, takes the worst
-  outcome: fail, then error, then pass, then skip.
+  outcome: fail, then error, then pass, then skip. Two records of one site
+  with different outcomes both count, so a later failure is never hidden
+  behind an earlier pass.
 
 A record counts when it carries the run's ID. For a command that sets its own
 run ID, a record counts when it ended after the run started.
@@ -214,7 +216,9 @@ root, the extension reads it too:
   `qa run` does, with the runner's JUnit flags or the set's own `command`.
   Each test's result comes from the JUnit XML: by its name, and by its file
   when the report names one. A test the report does not name is shown as
-  not run.
+  not run, and so is every test a case matches when it matches more than
+  one. A file name in the report is read as a path, even at the package
+  root.
 - **Qualification sets** (IQ, OQ, PQ, IU) lend their `command`, `results`
   folder and `env` to the qualification tests of their package and runner,
   unless `qualify.packages` sets them for that package.
@@ -249,14 +253,18 @@ When there is none, it builds one:
 1. It looks for qualification runs in the evidence folders that
    `qualify.evidenceDir`, `qualify.packages` and the qualification sets of
    `qa.yaml` name: a run file (`test-evidence.json`), or the records of a run
-   that no run file holds yet.
+   that no run file holds yet. A run file hides only the records of its own
+   run ID, so another run in the same folder is still listed.
 2. With one run it takes that one. With several it asks which, newest
    first, each labelled with its levels, package and start time.
 3. It runs the qualify CLI the workspace has: `node_modules/.bin/qualify`
    in the run's folder or one above it, else `bunx` (with a Bun lockfile) or
    `npx`, at the version a `package.json` pins, else the version that wrote
    the run. Records are merged first with `qualify merge`; when the folder
-   holds records of other runs, only the chosen run's records are merged.
+   holds records of other runs, only the chosen run's records and started
+   markers are merged, so a test that crashed shows as not finished. When the
+   folder already holds another run's file, the merged file and the matrix
+   go to a temporary folder, so that file is never replaced.
 4. It writes `trace.md` next to the run file with
    `qualify trace <run file> --md trace.md`, and opens it.
 

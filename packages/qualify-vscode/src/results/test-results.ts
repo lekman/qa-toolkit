@@ -111,7 +111,7 @@ export class TestResults {
       .slice()
       .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
       .filter((r) => {
-        const key = `${r.runId}|${r.id}|${r.site ?? ""}`;
+        const key = `${r.runId}|${r.id}|${r.site ?? ""}|${r.outcome}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;

@@ -52,6 +52,10 @@ export class TraceMatrix {
         from = await host.tempDir();
         await host.copy(run.records ?? [], join(from, "records"));
       }
+      // The folder can hold another run's merged file; never write over it.
+      if (await host.exists(runFile)) {
+        runFile = join(await host.tempDir(), "test-evidence.json");
+      }
       const merged = await host.exec(
         QualifyCli.merge(cli, from, runFile, host.platform),
         cwd,
