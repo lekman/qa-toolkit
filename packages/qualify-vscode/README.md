@@ -262,7 +262,9 @@ When there is none, it builds one:
    `npx`, at the version a `package.json` pins, else the version that wrote
    the run. Records are merged first with `qualify merge`; when the folder
    holds records of other runs, only the chosen run's records and started
-   markers are merged, so a test that crashed shows as not finished.
+   markers are merged, so a test that crashed shows as not finished. When the
+   folder already holds another run's file, the merged file and the matrix
+   go to a temporary folder, so that file is never replaced.
 4. It writes `trace.md` next to the run file with
    `qualify trace <run file> --md trace.md`, and opens it.
 

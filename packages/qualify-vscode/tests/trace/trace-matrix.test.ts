@@ -231,3 +231,19 @@ test("an isolated merge keeps unmatched markers", async () => {
   await TraceMatrix.open(host);
   expect(host.copied[0]?.files).toContain(marker);
 });
+
+test("building another run's matrix leaves a merged run file in place", async () => {
+  const original = runFile(A, "2026-11-22T18:41:00Z", ["OQ"]);
+  const host = new TraceHostMock({
+    [RUN]: original,
+    [`${EVIDENCE}/records/${A}__OQ-AB-001__0123abcd.json`]: "{}",
+    [`${EVIDENCE}/records/${B}__OQ-AB-001__0123abcd.json`]: "{}",
+  });
+  host.pickLabel = "OQ · app · 2026-11-22 19:00 UTC";
+  await TraceMatrix.open(host);
+  expect(host.commands[0]?.command).toBe(
+    "npx --yes @lekman/qualify merge --evidence-dir '/tmp/merge' --out '/tmp/merge/test-evidence.json'",
+  );
+  expect(await host.read(RUN)).toBe(original);
+  expect(host.opened).toEqual(["/tmp/merge/trace.md"]);
+});

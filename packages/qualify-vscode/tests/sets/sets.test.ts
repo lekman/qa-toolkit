@@ -339,3 +339,23 @@ test("a root file is a path rather than a class name", () => {
     ),
   ).toBe(true);
 });
+
+test("a file name matches only at a folder boundary", () => {
+  const a = resolved({ file: "/ws/app/a.test.ts", id: "a#ok", title: "ok" });
+  const data = resolved({
+    file: "/ws/app/data.test.ts",
+    id: "data#ok",
+    title: "ok",
+  });
+  const c = {
+    file: "a.test.ts",
+    name: "ok",
+    outcome: "pass",
+    suite: "",
+  } as const;
+  expect(JunitResults.matches(c, a)).toBe(true);
+  expect(JunitResults.matches(c, data)).toBe(false);
+  expect(
+    JunitResults.records([c], [a, data], "run", "file", "now"),
+  ).toHaveLength(1);
+});

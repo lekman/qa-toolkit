@@ -12,6 +12,10 @@ const stem = (path: string): string =>
     .replace(/^\.\//, "")
     .replace(/\.[^./]+$/, "");
 
+/** Whether `path` is `tail`, or ends with it after a `/`. */
+const endsAt = (path: string, tail: string): boolean =>
+  path === tail || path.endsWith(`/${tail}`);
+
 /** Whether a case's name is the test's name, alone or after its describe blocks. */
 const sameName = (name: string, title: string): boolean => {
   if (name === title) return true;
@@ -45,7 +49,7 @@ export class JunitResults {
         v === c.file || /[/\\]/.test(v) ? stem(v) : v.replace(/\./g, "/"),
       );
     if (candidates.length === 0) return true;
-    return candidates.some((k) => file.endsWith(k) || k.endsWith(file));
+    return candidates.some((k) => endsAt(file, k) || endsAt(k, file));
   }
 
   /** One record per case that matches a test, with the test's ID. */
