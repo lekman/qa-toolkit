@@ -198,3 +198,55 @@ describe("RunExecution", () => {
     );
   });
 });
+
+test("unchanged JUnit after cancellation is not a pass", async () => {
+  const item = resolved({ id: "a#ok", title: "ok" });
+  const reporter = new ReporterMock();
+  const files = new ResultFilesMock({
+    "/ws/old.xml": {
+      mtime: 1,
+      text: '<testsuite><testcase name="ok"/></testsuite>',
+    },
+  });
+  files.revision = async () => "same";
+  const plan = RunPlan.build([item], context());
+  const group = plan.groups[0]!;
+  group.format = "junit-xml";
+  group.results = "/ws/old.xml";
+  await RunExecution.execute(
+    plan,
+    RUN,
+    {
+      clock: () => 10000,
+      files,
+      process: new ProcessMock(null),
+      reporter,
+    },
+    new AbortController().signal,
+  );
+  expect(reporter.results.get("a#ok")).toMatchObject({ outcome: "not-run" });
+});
+
+test("a report that cannot be checked errors its group and the run goes on", async () => {
+  const item = resolved({ id: "a#ok", title: "ok" });
+  const reporter = new ReporterMock();
+  const files = new ResultFilesMock({});
+  files.revision = async () => {
+    throw new Error("EACCES");
+  };
+  const plan = RunPlan.build([item], context());
+  const group = plan.groups[0]!;
+  group.format = "junit-xml";
+  group.results = "/ws/locked.xml";
+  await RunExecution.execute(
+    plan,
+    RUN,
+    { clock: () => 10000, files, process: new ProcessMock(0), reporter },
+    new AbortController().signal,
+  );
+  expect(
+    reporter.events.some(
+      (e) => e.startsWith("errored a#ok") && e.includes("EACCES"),
+    ),
+  ).toBe(true);
+});

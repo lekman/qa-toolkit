@@ -171,3 +171,13 @@ sets:
     ).toContain("no set is named e2e");
   });
 });
+
+test("distinct folders have distinct report names", () => {
+  const { runs } = QaPlan.build(
+    input({
+      file: { version: 1, sets: [{ ...FILE.sets[0]!, paths: ["**"] }] },
+      folders: ["a/b", "a-b", ".", "root"],
+    }),
+  );
+  expect(new Set(runs.map((r) => r.results)).size).toBe(4);
+});

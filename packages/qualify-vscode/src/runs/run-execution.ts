@@ -39,7 +39,17 @@ export class RunExecution {
         }
         continue;
       }
-      await RunExecution.group(group, runId, ports, signal);
+      try {
+        await RunExecution.group(group, runId, ports, signal);
+      } catch (error) {
+        // A report whose state cannot be checked is not read; the next group still runs.
+        for (const test of group.tests) {
+          ports.reporter.errored(
+            test,
+            `The results at ${group.results} could not be checked: ${String(error)}`,
+          );
+        }
+      }
     }
   }
 
@@ -73,6 +83,16 @@ export class RunExecution {
       await ports.files.mkdir(dirname(group.results));
     }
     ports.reporter.output(`$ ${group.command}\n  in ${group.cwd}\n`);
+    const before = new Map<string, string>();
+    if (group.format === "junit-xml") {
+      const paths = group.results.includes("*")
+        ? await ports.files.list(dirname(group.results), 0, 0)
+        : [group.results];
+      for (const path of paths) {
+        const revision = await ports.files.revision(path);
+        if (revision !== undefined) before.set(path, revision);
+      }
+    }
     const started = ports.clock() - SKEW_MS;
     let exit: null | number;
     try {
@@ -88,7 +108,7 @@ export class RunExecution {
     }
     const records =
       group.format === "junit-xml"
-        ? await RunExecution.junit(group, runId, started, ports)
+        ? await RunExecution.junit(group, runId, started, ports, before)
         : await RunExecution.records(group.evidenceDir, started, ports);
     const how = exit === null ? "was stopped" : `exited with code ${exit}`;
     const reason =
@@ -110,6 +130,7 @@ export class RunExecution {
     runId: string,
     sinceMs: number,
     ports: RunPorts,
+    before: ReadonlyMap<string, string>,
   ): Promise<TestRecord[]> {
     const pattern = basename(group.results);
     const glob = new RegExp(
@@ -126,6 +147,11 @@ export class RunExecution {
     const endedAt = new Date(ports.clock()).toISOString();
     const records: TestRecord[] = [];
     for (const file of files) {
+      if (
+        before.has(file) &&
+        before.get(file) === (await ports.files.revision(file))
+      )
+        continue;
       const text = await ports.files.read(file);
       if (text === undefined) continue;
       records.push(

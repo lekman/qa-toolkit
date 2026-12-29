@@ -22,5 +22,7 @@ export interface IResultFiles {
   list(dir: string, depth: number, sinceMs: number): Promise<string[]>;
   /** Creates a folder and its parents, when they do not exist. */
   mkdir(dir: string): Promise<void>;
+  /** A file revision, absent when the path does not exist. */
+  revision(path: string): Promise<string | undefined>;
   read(path: string): Promise<string | undefined>;
 }

@@ -8,7 +8,7 @@
 import { RunIds, TestSets } from "@lekman/test-sets";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 import { Args } from "../args";
 import { QaPlan } from "../plan";
@@ -89,7 +89,7 @@ let changed: string[] | undefined;
 if (parsed.changed) {
   const base = parsed.base ?? "origin/main";
   const committed = ShellProcess.git(
-    ["diff", "--name-only", "--relative", `${base}...HEAD`],
+    ["diff", "--name-only", "-z", "--relative", `${base}...HEAD`],
     root,
   );
   if (committed === undefined)
@@ -98,18 +98,22 @@ if (parsed.changed) {
     ...new Set([
       ...(committed ?? []),
       ...(ShellProcess.git(
-        ["diff", "--name-only", "--relative", "HEAD"],
+        ["diff", "--name-only", "-z", "--relative", "HEAD"],
         root,
-      ) ?? []),
+      ) ?? fail(2, "cannot list working tree changes")),
       ...(ShellProcess.git(
-        ["ls-files", "--others", "--exclude-standard"],
+        ["ls-files", "-z", "--others", "--exclude-standard"],
         root,
-      ) ?? []),
+      ) ?? fail(2, "cannot list untracked files")),
     ]),
   ];
 }
 
 const out = isAbsolute(parsed.out) ? parsed.out : join(root, parsed.out);
+// Clearing a folder that holds the project would delete the project.
+const fromOut = relative(resolve(out), root);
+if (!parsed.dryRun && !fromOut.startsWith("..") && !isAbsolute(fromOut))
+  fail(2, "the output directory cannot contain the project");
 const runId = RunIds.create(Date.now(), randomBytes(16));
 const dirs = folders.flatMap((f) => {
   const chain: string[] = [];
@@ -133,13 +137,14 @@ const plan = QaPlan.build({
   runId,
 });
 for (const problem of plan.problems) process.stderr.write(`qa: ${problem}\n`);
+if (plan.problems.length > 0) process.exit(2);
 if (plan.runs.length === 0) {
   log(
     changed === undefined
       ? "qa: nothing to run"
       : "qa: no set covers a changed folder",
   );
-  process.exit(plan.problems.length > 0 ? 2 : 0);
+  process.exit(0);
 }
 
 const outcome = await QaRun.execute(
@@ -153,6 +158,8 @@ const outcome = await QaRun.execute(
     root,
   },
   { clock: Date.now, files: new NodeFiles(), log, process: new ShellProcess() },
+).catch((error: unknown) =>
+  fail(2, error instanceof Error ? error.message : String(error)),
 );
 if (!parsed.dryRun) {
   for (const line of ConsoleReport.results(outcome.results)) log(line);

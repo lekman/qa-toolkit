@@ -123,3 +123,10 @@ test("a double star can skip a whole directory segment", () => {
   expect(TestSets.covers(set, "apps/a/b/api")).toBe(true);
   expect(TestSets.covers(set, "apps/otherapi")).toBe(false);
 });
+
+test("report names differ for every set and folder pair", () => {
+  expect(TestSets.reportName("unit-a", "b")).not.toBe(
+    TestSets.reportName("unit", "a/b"),
+  );
+  expect(TestSets.reportName("unit", "apps/web")).toBe("unit-apps-web");
+});

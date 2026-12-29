@@ -13,6 +13,8 @@ export interface IFiles {
   list(dir: string, sinceMs: number): Promise<string[]>;
   /** Creates a folder and its parents, when they do not exist. */
   mkdir(dir: string): Promise<void>;
+  /** A file revision, absent when the path does not exist. */
+  revision(path: string): Promise<string | undefined>;
   read(path: string): Promise<string | undefined>;
   /** Empties a folder, creating it when it does not exist. Only the CLI's own output folder. */
   reset(dir: string): Promise<void>;

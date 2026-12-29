@@ -359,3 +359,30 @@ test("a file name matches only at a folder boundary", () => {
     JunitResults.records([c], [a, data], "run", "file", "now"),
   ).toHaveLength(1);
 });
+
+test("a result directory uses the CLI filename", () => {
+  const item = resolved({ id: "a#ok", title: "ok" });
+  const plan = RunPlan.build(
+    [
+      {
+        ...item,
+        set: {
+          name: "unit",
+          level: "unit",
+          runner: "vitest",
+          paths: ["app"],
+          results: "reports",
+        },
+      },
+    ],
+    {
+      index: () => new Map(),
+      platform: "linux",
+      resultsDir: "/out",
+      runId: "run",
+      sets: () => undefined,
+      settings: () => Settings.DEFAULTS,
+    },
+  );
+  expect(plan.groups[0]?.results).toBe("/ws/app/reports/unit-app.xml");
+});

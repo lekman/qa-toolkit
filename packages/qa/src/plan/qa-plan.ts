@@ -5,10 +5,6 @@ import { basename, dirname, join } from "node:path";
 
 import type { PlanInput, PlannedRun, PlanResult } from "./types";
 
-/** The folder as one path segment, for file names. */
-const slugOf = (folder: string): string =>
-  folder === "." ? "root" : folder.replace(/[/\\]/g, "-");
-
 /** Fills placeholders in every value of a record. */
 const fillAll = (
   values: Readonly<Record<string, string>> | undefined,
@@ -81,6 +77,7 @@ export class QaPlan {
     cwd: string,
     slug: string,
     out: string,
+    report: string,
   ): string {
     if (TestSets.resultFormat(set) === "qualify-evidence") {
       return set.results === undefined
@@ -90,10 +87,10 @@ export class QaPlan {
     if (set.results !== undefined) {
       return set.results.endsWith(".xml") || set.results.includes("*")
         ? join(cwd, set.results)
-        : join(cwd, set.results, `${set.name}-${slug}.xml`);
+        : join(cwd, set.results, `${report}.xml`);
     }
     if (runner.junit.file.includes("*")) return join(cwd, runner.junit.file);
-    return join(out, "junit", `${set.name}-${slug}.xml`);
+    return join(out, "junit", `${report}.xml`);
   }
 
   private static run(
@@ -103,9 +100,16 @@ export class QaPlan {
     input: PlanInput,
   ): PlannedRun {
     const cwd = folder === "." ? input.root : join(input.root, folder);
-    const slug = slugOf(folder);
+    const slug = TestSets.slug(folder);
     const format = TestSets.resultFormat(set);
-    const results = QaPlan.results(set, runner, cwd, slug, input.out);
+    const results = QaPlan.results(
+      set,
+      runner,
+      cwd,
+      slug,
+      input.out,
+      TestSets.reportName(set.name, folder),
+    );
     const junitFile =
       format === "junit-xml" && !results.includes("*") ? results : "";
     const values: Record<string, string> = {

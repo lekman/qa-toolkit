@@ -39,7 +39,22 @@ For each set and each package folder it covers, in file order:
    set, `qualify merge` builds the run file from the evidence, and with
    `--report`, `qualify report` draws the PDF into `qa-results/reports/`.
 4. **Writes** `qa-results/junit.xml`, every JUnit report merged, with a
-   failing entry for a set that left none, and `qa-results/summary.json`.
+   failing entry for a set that left none or whose command failed while
+   every test passed, and `qa-results/summary.json`.
+
+A result counts only when this run produced it:
+
+- a JUnit file the command did not write or change, or one with no test
+  cases, counts as missing;
+- a qualification set passes only when `qualify merge` exits 0 and its run
+  file carries this run's ID and at least one record at the set's level;
+- with `--report`, a failed `qualify report` fails the set.
+
+Report files are named `<set>-<folder>`. A `-` in the set name and a
+literal `-` or `%` in the folder are percent-encoded, and a `/` in the folder
+becomes `-`, so set `unit` in `apps/web` gives `unit-apps-web` and set
+`unit-fast` in `my-app` gives `unit%2Dfast-my%2Dapp`. The root folder is
+`root`, and a folder named `root` is `%72oot`.
 
 ```text
 FAIL  unit    libs/math  2 tests  1 failed  0 errors  0 skipped  0.0 s
@@ -48,7 +63,10 @@ pass  web-oq  apps/web   1 tests  0 failed  0 errors  0 skipped  0.1 s
 1 of 2 failed
 ```
 
-`qa-results/` is emptied at the start of each run. Add it to `.gitignore`.
+`qa` clears only an output folder it marked with `.qa-output`, and refuses
+(exit 2) a non-empty folder without the marker or one that holds the project.
+Move old results aside before the first run after upgrading. Add
+`qa-results/` to `.gitignore`.
 
 ## Options
 
@@ -64,12 +82,12 @@ pass  web-oq  apps/web   1 tests  0 failed  0 errors  0 skipped  0.1 s
 | `--qualify COMMAND` | `npx --yes @lekman/qualify@0.2.0` | How to run the qualify CLI, such as `uv run qualify` in a Python repo |
 | `--config FILE`     | the nearest `qa.yaml`             | Which file to read                                                    |
 
-| Exit code | Meaning                                                   |
-| --------- | --------------------------------------------------------- |
-| 0         | Every set passed                                          |
-| 1         | A command failed, a test failed, or a set left no results |
-| 2         | `qa.yaml` is missing or invalid, or a set cannot run      |
-| 64        | Usage error                                               |
+| Exit code | Meaning                                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0         | Every set passed                                                                                                                                      |
+| 1         | A command failed, a test failed, or a set left no results                                                                                             |
+| 2         | `qa.yaml` is missing or invalid, a set cannot run, git cannot list the changes for `--changed`, or the output folder is not `qa`'s own. Nothing runs. |
+| 64        | Usage error                                                                                                                                           |
 
 ## What It Costs and What It Does Not Do
 
@@ -77,6 +95,12 @@ pass  web-oq  apps/web   1 tests  0 failed  0 errors  0 skipped  0.1 s
   `--qualify` names another command, so a new qualify release does not change
   what an installed `qa` does. To use a newer qualify before `qa` moves its
   pin, pass `--qualify "npx --yes @lekman/qualify@<version>"`.
+- **A rewrite must change the file's revision.** A JUnit file counts when
+  its inode, modification time or change time differs from before the
+  command. On a file system with coarse timestamps, a report rewritten in
+  place within one tick of the previous one keeps its revision and is
+  skipped. When no other file of the set changed, the set fails rather than
+  passing on old results.
 - **Sets run one after another.** A repository with many slow sets waits for
   each. Parallel runs are not built.
 - **`--changed` is by folder.** A change anywhere in a package folder runs

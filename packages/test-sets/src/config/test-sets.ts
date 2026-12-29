@@ -103,6 +103,15 @@ export class TestSets {
     return problems.length > 0 ? { problems } : { file, problems };
   }
 
+  /**
+   * The report file name of a set in a package folder, without extension:
+   * the set name with `-` percent-encoded, a `-`, then the folder's slug.
+   * Set names cannot hold `%`, so every set and folder pair has its own name.
+   */
+  static reportName(set: string, folder: string): string {
+    return `${set.replace(/-/g, "%2D")}-${TestSets.slug(folder)}`;
+  }
+
   /** The result format of a set: qualify evidence for a qualification level, JUnit XML otherwise. */
   static resultFormat(set: TestSet): ResultFormat {
     return TestSets.isQualification(set.level)
@@ -128,5 +137,15 @@ export class TestSets {
           filter.levels.includes(s.level)),
     );
     return { problems, sets };
+  }
+
+  /** One distinct result label per package folder. */
+  static slug(folder: string): string {
+    if (folder === ".") return "root";
+    if (folder === "root") return "%72oot";
+    return folder
+      .replace(/%/g, "%25")
+      .replace(/-/g, "%2D")
+      .replace(/[/\\]/g, "-");
   }
 }
