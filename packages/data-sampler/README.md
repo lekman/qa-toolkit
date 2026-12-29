@@ -115,6 +115,8 @@ Each record is a JSON object. With the default `ndjson` format, one record per
 line; with `--format json`, one pretty-printed array. Every record carries
 `_meta: { grade, index, seed }` as its first key unless `--no-meta` is given,
 so a test can tell which grade produced a record and a base load can drop it.
+A record with its own `_meta` field is a dataset error (exit 1): rename the
+field or pass `--no-meta`.
 
 Every `generate` run prints `seed: <n>` to stderr, whether the seed was given
 or drawn, so any run can be repeated exactly by passing that seed back.

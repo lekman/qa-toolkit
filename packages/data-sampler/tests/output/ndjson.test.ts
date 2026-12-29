@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import type { SampledRecord } from "../../src/sampler";
-
 import { Ndjson } from "../../src/output";
+import { DatasetError, type SampledRecord } from "../../src/sampler";
 
 const records: SampledRecord<{ name: string; n: number }>[] = [
   { data: { n: 1, name: "one" }, grade: "a", index: 0 },
@@ -51,4 +50,12 @@ describe("Ndjson.document", () => {
       '\n  {\n    "n": 1',
     );
   });
+});
+
+test("a field cannot overwrite generated metadata", () => {
+  const record = { data: { _meta: "user" }, grade: "real", index: 0 };
+  expect(() => Ndjson.line(record, { meta: true, seed: 42 })).toThrow(
+    DatasetError,
+  );
+  expect(Ndjson.object(record, { meta: false, seed: 42 })).toEqual(record.data);
 });
