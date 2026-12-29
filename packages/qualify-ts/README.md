@@ -5,8 +5,8 @@
 > requirements to results.
 
 This is the TypeScript reference implementation of the
-[qualify specification](../../spec/qualify/README.md). Version 0.2.0 is on
-npm. The [Python](../qualify-python/README.md),
+[qualify specification](../../spec/qualify/README.md). The source version is in
+[package.json](package.json). The [Python](../qualify-python/README.md),
 [Java and Kotlin](../qualify-jvm/README.md) and [C#](../qualify-dotnet/README.md)
 packages follow the same specification and are released with it.
 
