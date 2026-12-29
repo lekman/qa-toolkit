@@ -504,7 +504,8 @@ dot (the temporary files of an interrupted atomic write), and:
    with its marker only when both hold the same test `startedAt`. A retried
    test overwrites its marker when it starts again, so a record left by an
    earlier attempt beside a newer marker means the retry did not finish, and
-   the test is `DidNotFinish` too;
+   the test is `DidNotFinish` too. Two attempts that start in the same
+   millisecond cannot be told apart, and pair as one;
 6. re-applies the pattern redaction rules to every string as a second line of
    defence;
 7. writes the run file with tests sorted by `id`, `run.startedAt` the earliest
@@ -725,7 +726,9 @@ way, and any failed check is invalid input:
   is not checked, but a sidecar that exists and cannot be read is invalid;
 - the file must match its schema: `trace.json` its own, every other file
   `evidence.schema.json`;
-- the prefix of every test ID must equal its level (section 4);
+- the prefix of every test ID in a record's `test` or a run file's `tests`
+  must equal its level (section 4). Imported `cases` keep the `--level` they
+  were imported with and are not checked;
 - the `summary` of a run file must equal the summary computed from its `tests`
   and `cases`, so a hand-edited verdict or count cannot pass.
 
