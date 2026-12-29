@@ -239,6 +239,10 @@ jobs:
             fi
           done
 
+      - name: Test the repository scripts
+        if: needs.detect.outputs.has-package-json == 'true'
+        run: bun test ./scripts/tests
+
       - name: Build all packages
         if: needs.detect.outputs.has-package-json == 'true'
         run: bun run build

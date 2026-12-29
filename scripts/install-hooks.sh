@@ -13,7 +13,7 @@ ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
 git config core.hooksPath .githooks
-chmod +x .githooks/* 2>/dev/null || true
+chmod +x .githooks/pre-commit .githooks/commit-msg
 echo "hooks: core.hooksPath → .githooks"
 
 TERMS="scripts/client-terms.txt"

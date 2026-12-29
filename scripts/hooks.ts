@@ -15,8 +15,8 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { accessSync, constants, existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 const root = execFileSync("git", ["rev-parse", "--show-toplevel"], {
   encoding: "utf8",
@@ -34,6 +34,15 @@ const git = (...args: string[]): string => {
 const hooksPath = git("config", "--get", "core.hooksPath");
 const trunkOwns = hooksPath.includes("/trunk/");
 const localHooks = join(root, ".githooks");
+
+const executable = (path: string): boolean => {
+  try {
+    accessSync(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 /** Hook names Trunk is configured to fire, from its action triggers. */
 const trunkTriggers = (): Set<string> => {
@@ -88,8 +97,8 @@ for (const check of CHECKS) {
   const viaTrunk = trunkOwns && fired.has(check.hook);
   const viaLocal =
     !trunkOwns &&
-    hooksPath.endsWith(".githooks") &&
-    existsSync(join(localHooks, check.hook));
+    resolve(root, hooksPath) === localHooks &&
+    executable(join(localHooks, check.hook));
   const live = viaTrunk || viaLocal;
   if (!live) broken += 1;
   lines.push(

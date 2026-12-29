@@ -7,7 +7,12 @@ cd "$(git rev-parse --show-toplevel)"
 
 files=()
 while IFS= read -r file; do
-  files+=("$file")
+  if git diff --quiet -- "$file"; then
+    files+=("$file")
+  else
+    # Lint the staged blob without fixing or re-staging the working copy.
+    git show ":$file" | bunx eslint --stdin --stdin-filename "$file" --no-warn-ignored
+  fi
 done < <(git diff --cached --name-only --diff-filter=ACMR -- '*.ts' '*.mts' '*.mjs')
 
 [ ${#files[@]} -eq 0 ] && exit 0
