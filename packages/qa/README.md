@@ -95,10 +95,11 @@ Move old results aside before the first run after upgrading. Add
   `--qualify` names another command, so a new qualify release does not change
   what an installed `qa` does. To use a newer qualify before `qa` moves its
   pin, pass `--qualify "npx --yes @lekman/qualify@<version>"`.
-- **A rewrite must change the file's timestamps.** A JUnit file counts when
-  its inode, modification or change time differs from before the command.
-  On a file system with coarse timestamps, a report rewritten within one
-  tick of the previous one counts as missing, and the set fails rather than
+- **A rewrite must change the file's revision.** A JUnit file counts when
+  its inode, modification time or change time differs from before the
+  command. On a file system with coarse timestamps, a report rewritten in
+  place within one tick of the previous one keeps its revision and is
+  skipped. When no other file of the set changed, the set fails rather than
   passing on old results.
 - **Sets run one after another.** A repository with many slow sets waits for
   each. Parallel runs are not built.
