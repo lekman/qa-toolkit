@@ -150,22 +150,15 @@ export class RunPlan {
     const first = tests[0] as ResolvedTest;
     const runner = first.runner;
     const root = first.package.root;
-    const slug = TestSets.slug(first.package.path);
+    const report = `${TestSets.reportName(set.name, first.package.path)}.xml`;
     let results: string;
     if (set.results !== undefined) {
       const at = isAbsolute(set.results)
         ? set.results
         : join(root, set.results);
-      results =
-        at.endsWith(".xml") || at.includes("*")
-          ? at
-          : join(at, `${set.name}-${slug}.xml`);
+      results = at.endsWith(".xml") || at.includes("*") ? at : join(at, report);
     } else if (set.command === undefined && !runner.junit.file.includes("*")) {
-      results = join(
-        context.resultsDir,
-        context.runId,
-        `${set.name}-${slug}.xml`,
-      );
+      results = join(context.resultsDir, context.runId, report);
     } else {
       results = join(root, runner.junit.file);
     }

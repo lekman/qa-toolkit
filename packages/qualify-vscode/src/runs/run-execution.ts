@@ -39,7 +39,17 @@ export class RunExecution {
         }
         continue;
       }
-      await RunExecution.group(group, runId, ports, signal);
+      try {
+        await RunExecution.group(group, runId, ports, signal);
+      } catch (error) {
+        // A report whose state cannot be checked is not read; the next group still runs.
+        for (const test of group.tests) {
+          ports.reporter.errored(
+            test,
+            `The results at ${group.results} could not be checked: ${String(error)}`,
+          );
+        }
+      }
     }
   }
 

@@ -50,9 +50,10 @@ A result counts only when this run produced it:
   file carries this run's ID and at least one record at the set's level;
 - with `--report`, a failed `qualify report` fails the set.
 
-Report files are named after the set and the package folder. A `/` in the
-folder becomes `-`, and a literal `-` or `%` is percent-encoded, so
-`apps/web` gives `apps-web` and `my-app` gives `my%2Dapp`. The root folder is
+Report files are named `<set>-<folder>`. A `-` in the set name and a
+literal `-` or `%` in the folder are percent-encoded, and a `/` in the folder
+becomes `-`, so set `unit` in `apps/web` gives `unit-apps-web` and set
+`unit-fast` in `my-app` gives `unit%2Dfast-my%2Dapp`. The root folder is
 `root`, and a folder named `root` is `%72oot`.
 
 ```text
@@ -94,6 +95,11 @@ Move old results aside before the first run after upgrading. Add
   `--qualify` names another command, so a new qualify release does not change
   what an installed `qa` does. To use a newer qualify before `qa` moves its
   pin, pass `--qualify "npx --yes @lekman/qualify@<version>"`.
+- **A rewrite must change the file's timestamps.** A JUnit file counts when
+  its inode, modification or change time differs from before the command.
+  On a file system with coarse timestamps, a report rewritten within one
+  tick of the previous one counts as missing, and the set fails rather than
+  passing on old results.
 - **Sets run one after another.** A repository with many slow sets waits for
   each. Parallel runs are not built.
 - **`--changed` is by folder.** A change anywhere in a package folder runs

@@ -61,13 +61,14 @@ const { file, problems } = TestSets.parse(text);
 const sets = file ? TestSets.forFolder(file, "apps/web") : [];
 ```
 
-| Call                            | Returns                                                                                                                                             |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TestSets.parse(text)`          | The sets, or the problems: YAML errors, schema violations, repeated names                                                                           |
-| `TestSets.forFolder(file, dir)` | The sets that cover a package folder                                                                                                                |
-| `TestSets.select(file, filter)` | The sets with the given names or levels, and any unknown names                                                                                      |
-| `TestSets.resultFormat(set)`    | `qualify-evidence` for a qualification level, `junit-xml` otherwise                                                                                 |
-| `TestSets.slug(folder)`         | The package folder as one file-name segment, distinct for every folder: `/` becomes `-`, a literal `-` or `%` is percent-encoded, and `.` is `root` |
+| Call                               | Returns                                                                                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TestSets.parse(text)`             | The sets, or the problems: YAML errors, schema violations, repeated names                                                                           |
+| `TestSets.forFolder(file, dir)`    | The sets that cover a package folder                                                                                                                |
+| `TestSets.select(file, filter)`    | The sets with the given names or levels, and any unknown names                                                                                      |
+| `TestSets.resultFormat(set)`       | `qualify-evidence` for a qualification level, `junit-xml` otherwise                                                                                 |
+| `TestSets.slug(folder)`            | The package folder as one file-name segment, distinct for every folder: `/` becomes `-`, a literal `-` or `%` is percent-encoded, and `.` is `root` |
+| `TestSets.reportName(set, folder)` | The report file name of a set in a folder: the set name with `-` percent-encoded, `-`, then the folder's slug                                       |
 
 The reader never throws on bad input and never touches the file system: the
 caller reads the file and passes its text.
