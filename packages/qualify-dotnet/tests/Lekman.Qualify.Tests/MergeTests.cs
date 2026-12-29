@@ -96,6 +96,14 @@ public class MergeTests
     }
 
     [Fact]
+    public void CrashedRetryDoesNotReuseAPass()
+    {
+        var old = Records.Record("IQ-AREA-001", change: t => t["startedAt"] = "2025-01-01T00:00:00.000Z");
+        var result = EvidenceMerge.Build([old, Records.Marker("IQ-AREA-001")], [], () => Records.Envelope(), Now);
+        Assert.Equal("DidNotFinish", (string?)result.File!["tests"]![0]!["error"]!["type"]);
+    }
+
+    [Fact]
     public void AMarkerWithoutARecordDidNotFinish()
     {
         var result = EvidenceMerge.Build([Records.Marker("OQ-CRASH-019")], [], () => Records.Envelope(), Now);
@@ -241,6 +249,29 @@ public class CommandTests
         empty.Variables["QUALIFY_RUN_ID"] = Records.RunId;
         Assert.Equal(3, QualifyCommands.Run(["merge", "--evidence-dir", "/none"], empty));
         Assert.Contains(Records.RunId, empty.Files.Text("/none/test-evidence.json"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ValidateChecksTheSidecarAndAcceptsTraceFiles()
+    {
+        var io = new MemoryIO();
+        io.Disk["/work/test.json"] = Encoding.UTF8.GetBytes(Records.Record("IQ-AB-001").Text);
+        io.Disk["/work/test.json.sha256"] = "00  test.json"u8.ToArray();
+        Assert.Equal(2, QualifyCommands.Run(["validate", "test.json"], io));
+        io.Disk["/work/trace.json"] = """
+            {"schemaVersion":1,"kind":"trace","inputs":[],"runs":[],"rows":[],"notRun":[],
+             "requirementsWithoutPass":[],"summary":{"tests":0,"pass":0,"fail":0,"error":0,"skip":0,
+             "notRun":0,"requirements":0,"requirementsWithoutPass":0,"verdict":"incomplete"}}
+            """u8.ToArray();
+        Assert.Equal(0, QualifyCommands.Run(["validate", "trace.json"], io));
+    }
+
+    [Fact]
+    public void UnreadableSidecarIsInvalid()
+    {
+        var io = new MemoryIO { Unreadable = "/work/test.json.sha256" };
+        io.Disk["/work/test.json"] = Encoding.UTF8.GetBytes(Records.Record("IQ-AB-001").Text);
+        Assert.Equal(2, QualifyCommands.Run(["validate", "test.json"], io));
     }
 
     [Fact]

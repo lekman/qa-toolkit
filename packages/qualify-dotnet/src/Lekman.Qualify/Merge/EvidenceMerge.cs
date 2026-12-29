@@ -237,7 +237,8 @@ public static class EvidenceMerge
 
     private static JsonObject Test(Pair pair)
     {
-        if (pair.Record is not null)
+        if (pair.Record is not null && (pair.Marker is null ||
+            JsonNode.DeepEquals(pair.Marker.File["test"]!["startedAt"], pair.Record.File["test"]!["startedAt"])))
         {
             return Defend((JsonObject)pair.Record.File["test"]!);
         }

@@ -124,3 +124,12 @@ def test_merge_redacts_patterns_again(tmp_path: Path) -> None:
     assert test["title"] == "[REDACTED]"
     assert base64.b64decode(test["attachments"][0]["content"]) == b"key [REDACTED]"
     assert test["attachments"][0]["sizeBytes"] == 14
+
+
+def test_crashed_retry(tmp_path: Path) -> None:
+    record(tmp_path, "IQ-AREA-001")
+    marker = next((tmp_path / "records").glob("*.started"))
+    data = json.loads(marker.read_text())
+    data["test"]["startedAt"] = "2030-01-01T00:00:00.000Z"
+    marker.write_text(json.dumps(data))
+    assert merge(tmp_path).file["tests"][0]["error"]["type"] == "DidNotFinish"

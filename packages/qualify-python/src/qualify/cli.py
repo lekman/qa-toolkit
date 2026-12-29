@@ -20,7 +20,7 @@ from typing import Any, NoReturn, TextIO
 from qualify import envelope, schema
 from qualify.evidence import RECORDS, RUN_FILE, sidecar, write_atomic
 from qualify.jsontext import EVIDENCE_SHAPE, document
-from qualify.merge import MergeInput, MergeResult, build
+from qualify.merge import MergeInput, MergeResult, build, summary
 from qualify.settings import ConfigurationError, resolve
 from qualify.values import timestamp
 
@@ -87,9 +87,12 @@ def _read(io: IO, path: str) -> bytes:
 
 def _check_sidecar(io: IO, path: str, data: bytes) -> None:
     side = Path(f"{_path(io, path)}.sha256")
-    if not side.is_file():
+    try:
+        recorded = side.read_text("utf-8").strip().split()
+    except FileNotFoundError:
         return
-    recorded = side.read_text("utf-8").strip().split()
+    except (OSError, UnicodeDecodeError) as error:
+        raise InputError(f"cannot read {side}: {error}") from error
     if not recorded or recorded[0] != sidecar(data, "").split()[0]:
         raise InputError(f"{path}: the SHA-256 does not match {path}.sha256")
 
@@ -183,6 +186,17 @@ def _merge(args: list[str], io: IO) -> int:
     return result.exit_code
 
 
+def _evidence_problems(data: Any) -> list[str]:
+    problems = schema.evidence(data)
+    if (
+        not problems
+        and data["kind"] == "run"
+        and summary(data["tests"] + data.get("cases", [])) != data["summary"]
+    ):
+        problems.append("summary does not match the results")
+    return problems
+
+
 def _validate(args: list[str], io: IO) -> int:
     if not args:
         raise UsageError("validate needs at least one file")
@@ -200,7 +214,7 @@ def _validate(args: list[str], io: IO) -> int:
             except ValueError as error:
                 raise InputError(f"{path}: not valid JSON ({error})") from error
             is_trace = isinstance(parsed, dict) and parsed.get("kind") == "trace"
-            problems = schema.trace(parsed) if is_trace else schema.evidence(parsed)
+            problems = schema.trace(parsed) if is_trace else _evidence_problems(parsed)
             if problems:
                 raise InputError(f"{path}: {'; '.join(problems)}")
             print(f"valid: {path}", file=io.stdout)
@@ -237,7 +251,7 @@ def _run_file(io: IO, path: str) -> tuple[dict[str, Any], str]:
         parsed = json.loads(data.decode("utf-8"))
     except (ValueError, UnicodeDecodeError) as error:
         raise InputError(f"{path}: not valid JSON ({error})") from error
-    problems = schema.evidence(parsed)
+    problems = _evidence_problems(parsed)
     if problems:
         raise InputError(f"{path}: {'; '.join(problems)}")
     if parsed["kind"] != "run":

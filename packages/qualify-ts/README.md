@@ -316,6 +316,12 @@ error. `report` exits 0 whenever it writes the PDF, because a failed run needs
 its report too. `protocol.yaml` and `trace.yaml` are described in section 8 of the
 specification. `trace` without `--md` or `--json` prints the Markdown.
 
+`validate`, `trace` and `report` each refuses a file as invalid input (exit 2) when its `.sha256` sidecar does not
+match or exists but cannot be read, when a test ID does not start with its
+level, or when a run file's `summary` differs from the counts of its `tests`
+and `cases` (section 8 of the specification). `merge` reports a retried test
+whose marker is newer than its record as `DidNotFinish` (section 6.5).
+
 ### Unit Tests and Coverage
 
 Unit tests do not need qualify to reach the report. `import junit` reads the

@@ -353,10 +353,13 @@ public final class Merge {
   }
 
   private static Map<String, Object> test(Pair pair) {
-    if (pair.record != null) {
+    if (pair.record != null
+        && (pair.marker == null
+            || Objects.equals(
+                pair.marker.test().get("startedAt"), pair.record.test().get("startedAt")))) {
       return defend(pair.record.test());
     }
-    Map<String, Object> marker = new LinkedHashMap<>(pair.any().test());
+    Map<String, Object> marker = new LinkedHashMap<>(Objects.requireNonNull(pair.marker).test());
     Object startedAt = marker.remove("startedAt");
     Map<String, Object> error = new LinkedHashMap<>();
     error.put("type", "DidNotFinish");

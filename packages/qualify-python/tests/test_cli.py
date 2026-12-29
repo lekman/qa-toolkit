@@ -111,3 +111,22 @@ def test_the_console_script_runs() -> None:
     )
     assert result.returncode == 0
     assert result.stdout.strip()
+
+
+def test_inconsistent_summary(tmp_path: Path) -> None:
+    record(tmp_path, "IQ-AREA-001")
+    assert call("merge", "--evidence-dir", ".", cwd=tmp_path)[0] == 0
+    data = json.loads((tmp_path / "test-evidence.json").read_text())
+    data["summary"]["verdict"] = "fail"
+    (tmp_path / "bad.json").write_text(json.dumps(data))
+    assert call("validate", "bad.json", cwd=tmp_path)[0] == 2
+    assert call("report", "bad.json", "--pdf", "bad.pdf", cwd=tmp_path)[0] == 2
+
+
+def test_unreadable_sidecar(tmp_path: Path) -> None:
+    record(tmp_path, "IQ-AREA-001")
+    assert call("merge", "--evidence-dir", ".", cwd=tmp_path)[0] == 0
+    side = tmp_path / "test-evidence.json.sha256"
+    side.unlink()
+    side.mkdir()
+    assert call("validate", "test-evidence.json", cwd=tmp_path)[0] == 2

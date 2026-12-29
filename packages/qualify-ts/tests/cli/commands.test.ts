@@ -430,3 +430,33 @@ describe("Commands: report", () => {
     expect(record.files.has("/work/r.pdf")).toBe(false);
   });
 });
+
+test("reject an inconsistent summary before validate and trace", async () => {
+  const source = withRecords(recordEntry(testRecord("OQ-AB-001")));
+  const data = JSON.parse(await merged(source)) as RunFile;
+  const bad = { ...data, summary: { ...data.summary, verdict: "fail" } };
+  const io = new MemoryCliIO({ "/work/bad.json": JSON.stringify(bad) });
+  for (const command of ["validate", "trace"])
+    expect(await Commands.run([command, "bad.json"], io)).toBe(EXIT.invalid);
+});
+
+test("trace rejects mismatched levels", async () => {
+  const source = withRecords(recordEntry(testRecord("OQ-AB-001")));
+  const text = (await merged(source)).replace('"level": "OQ"', '"level": "PQ"');
+  const io = new MemoryCliIO({ "/work/bad.json": text });
+  expect(await Commands.run(["trace", "bad.json"], io)).toBe(EXIT.invalid);
+  expect(io.err.join("")).toContain("does not match its level");
+});
+
+test("an unreadable sidecar is an input error", async () => {
+  const io = withRecords(recordEntry(testRecord("IQ-AB-001")));
+  await merged(io);
+  const read = io.readBytes.bind(io);
+  io.readBytes = async (path) => {
+    if (path.endsWith(".sha256")) throw new Error("EIO");
+    return read(path);
+  };
+  expect(
+    await Commands.run(["validate", `${DIR}/test-evidence.json`], io),
+  ).toBe(2);
+});

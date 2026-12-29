@@ -403,6 +403,12 @@ public class ReportTests
             return io.Errors.ToString();
         }
 
+        var inconsistent = TraceTests.Run(Records.Test("IQ-AB-001"));
+        inconsistent["tests"]![0]!["id"] = "OQ-AB-001";
+        Assert.Contains("does not match its level", Refused(io => io.Disk["/work/run.json"] = Encoding.UTF8.GetBytes(inconsistent.ToJsonString()), "run.json"), StringComparison.Ordinal);
+        var miscounted = TraceTests.Run(Records.Test("IQ-AB-001"));
+        miscounted["summary"]!["verdict"] = "fail";
+        Assert.Contains("does not match the results", Refused(io => io.Disk["/work/run.json"] = Encoding.UTF8.GetBytes(miscounted.ToJsonString()), "run.json"), StringComparison.Ordinal);
         Assert.Contains("UTC instant", Refused(io => io.Variables["QUALIFY_REPORT_TIME"] = "yesterday", "run.json"), StringComparison.Ordinal);
         Assert.Contains("cannot be read", Refused(_ => { }, "run.json", "--theme", "/none/theme.json"), StringComparison.Ordinal);
         Assert.Contains("cannot read", Refused(_ => { }, "missing.json"), StringComparison.Ordinal);

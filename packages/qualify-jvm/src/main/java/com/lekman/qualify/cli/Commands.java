@@ -26,6 +26,7 @@ import com.lekman.qualify.internal.ulid.Ulid;
 import com.lekman.qualify.internal.values.Values;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -287,7 +288,13 @@ public final class Commands {
     } catch (JsonFormatException e) {
       throw new InputError(runPath + ": not valid JSON (" + e.getMessage() + ")");
     }
-    List<String> problems = Schemas.evidence(node);
+    List<String> problems = new ArrayList<>(Schemas.evidence(node));
+    if (problems.isEmpty()) {
+      problems.addAll(levels(node));
+    }
+    if (problems.isEmpty()) {
+      problems.addAll(summaryProblems(node));
+    }
     if (!problems.isEmpty()) {
       throw new InputError(runPath + ": " + String.join("; ", problems));
     }
@@ -368,8 +375,10 @@ public final class Commands {
     byte[] sidecar;
     try {
       sidecar = io.read(io.cwd().resolve(path + ".sha256"));
-    } catch (IOException e) {
+    } catch (NoSuchFileException e) {
       return;
+    } catch (IOException e) {
+      throw new InputError("cannot read " + path + ".sha256: " + e.getMessage());
     }
     String recorded = new String(sidecar, StandardCharsets.UTF_8).trim().split("\\s+", -1)[0];
     if (!recorded.equals(EvidenceFiles.sha256(bytes))) {
@@ -400,6 +409,9 @@ public final class Commands {
         if (problems.isEmpty() && !trace) {
           problems.addAll(levels(node));
         }
+        if (problems.isEmpty() && !trace) {
+          problems.addAll(summaryProblems(node));
+        }
         if (!problems.isEmpty()) {
           throw new InputError(path + ": " + String.join("; ", problems));
         }
@@ -410,6 +422,32 @@ public final class Commands {
       }
     }
     return invalid == 0 ? OK : INVALID;
+  }
+
+  /** A run file's summary must equal the one its tests and cases give. */
+  @SuppressWarnings("unchecked")
+  private static List<String> summaryProblems(JsonNode file) {
+    if (!"run".equals(file.path("kind").stringValue(""))) {
+      return List.of();
+    }
+    List<Map<String, Object>> results = new ArrayList<>();
+    for (String key : List.of("tests", "cases")) {
+      JsonNode many = file.get(key);
+      if (many != null) {
+        for (JsonNode item : many) {
+          results.add((Map<String, Object>) Objects.requireNonNull(Json.fromNode(item)));
+        }
+      }
+    }
+    Map<String, Object> expected = Merge.summary(results);
+    JsonNode recorded = file.path("summary");
+    List<String> problems = new ArrayList<>();
+    for (Map.Entry<String, Object> entry : expected.entrySet()) {
+      if (!Objects.equals(entry.getValue(), Json.fromNode(recorded.get(entry.getKey())))) {
+        problems.add("summary." + entry.getKey() + " does not match the results");
+      }
+    }
+    return problems;
   }
 
   /** The rule the schema cannot express: an ID's prefix equals its level. */

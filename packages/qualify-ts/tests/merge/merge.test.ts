@@ -235,3 +235,12 @@ describe("Merge.build", () => {
     expect(b?.sha256).toBe("1".repeat(64));
   });
 });
+
+test("a crashed retry cannot inherit a pass", () => {
+  const old = testRecord("IQ-AB-001");
+  const retry = { ...old, startedAt: "2026-02-01T00:00:00.000Z" };
+  const result = ok(
+    Merge.build(inputs(recordEntry(old), markerEntry(retry)), options()),
+  );
+  expect(result.file.tests[0]?.error?.type).toBe("DidNotFinish");
+});

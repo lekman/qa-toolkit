@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <!-- The normative schema, read from the specification at build time. -->
+    <EmbeddedResource Include="../../../../spec/qualify/trace.schema.json" LogicalName="Lekman.Qualify.trace.schema.json" />
     <EmbeddedResource Include="../../../../spec/qualify/evidence.schema.json" LogicalName="Lekman.Qualify.evidence.schema.json" />
     <EmbeddedResource Include="../../../../spec/qualify/report-theme.schema.json" LogicalName="Lekman.Qualify.report-theme.schema.json" />
     <!-- Both bundled report themes, byte for byte from the specification. -->

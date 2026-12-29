@@ -249,7 +249,12 @@ export class Merge {
   }
 
   private static test(pair: Pair): TestRecord {
-    if (pair.record) return Merge.defend(pair.record.file.test);
+    if (
+      pair.record &&
+      (!pair.marker ||
+        pair.marker.file.test.startedAt === pair.record.file.test.startedAt)
+    )
+      return Merge.defend(pair.record.file.test);
     const { startedAt, ...declaration } = (pair.marker as { file: StartedFile })
       .file.test;
     return Merge.defend({

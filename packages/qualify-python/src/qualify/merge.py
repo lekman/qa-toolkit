@@ -173,6 +173,15 @@ def build(
     if errors:
         return MergeResult(2, errors=errors)
 
+    # A record from an earlier attempt beside a newer marker: the retry did not finish.
+    for pair in pairs.values():
+        if (
+            pair.marker
+            and pair.record
+            and pair.marker[1]["test"]["startedAt"] != pair.record[1]["test"]["startedAt"]
+        ):
+            pair.record = None
+
     tests = sorted(
         (
             _defend(pair.record[1]["test"] if pair.record else _did_not_finish(pair.marker[1]))  # type: ignore[index]

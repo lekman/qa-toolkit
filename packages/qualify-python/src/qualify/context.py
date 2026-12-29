@@ -423,6 +423,10 @@ class Context:
 
         try:
             result = fn()
+            if inspect.isawaitable(result):
+                if inspect.iscoroutine(result):
+                    result.close()
+                raise TypeError("delegate() requires a synchronous result")
         except BaseException as error:
             finish(str(error), False)
             raise
