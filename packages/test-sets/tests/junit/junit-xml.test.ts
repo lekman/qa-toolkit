@@ -108,3 +108,54 @@ describe("JunitXml", () => {
     ]);
   });
 });
+
+test("comments and CDATA are not test results", () => {
+  const xml =
+    '<testsuite><!--<testcase name="ghost"/>-->' +
+    '<testcase name="real"><system-out><![CDATA[<failure/>]]></system-out></testcase></testsuite>';
+  expect(JunitXml.cases(xml)).toEqual([
+    { name: "real", suite: "", outcome: "pass" },
+  ]);
+  expect(JunitXml.merge([xml])).toContain("<![CDATA[<failure/>]]>");
+});
+
+test("nested suites retain both closing tags and all cases", () => {
+  const suite =
+    '<testsuite><testsuite><testcase name="a"/></testsuite><testcase name="b"/></testsuite>';
+  const merged = JunitXml.merge([suite]);
+  expect(merged).toContain(suite);
+  expect(JunitXml.cases(merged)).toHaveLength(2);
+});
+
+test("a quoted > in a nested suite's name does not end its tag", () => {
+  const suite =
+    '<testsuite name="outer"><testsuite name="a > b"/><testcase name="c"/></testsuite>';
+  const merged = JunitXml.merge([suite]);
+  expect(merged).toContain(suite);
+  expect(merged.match(/<\/testsuite>/g)).toHaveLength(1);
+});
+
+test("a case belongs to the innermost suite that holds it", () => {
+  const xml =
+    '<testsuite name="outer"><testsuite name="A"><testcase name="a"/></testsuite>' +
+    '<testsuite name="B"><testcase name="b"/></testsuite><testcase name="c"/></testsuite>';
+  expect(JunitXml.cases(xml).map((c) => `${c.suite}/${c.name}`)).toEqual([
+    "A/a",
+    "B/b",
+    "outer/c",
+  ]);
+});
+
+test("many unterminated literal openers are read in linear time", () => {
+  const started = performance.now();
+  expect(JunitXml.cases("<!--".repeat(50_000))).toEqual([]);
+  expect(JunitXml.cases("<![CDATA[".repeat(50_000))).toEqual([]);
+  expect(performance.now() - started).toBeLessThan(2_000);
+});
+
+test("many self-closing nested suites are merged in linear time", () => {
+  const xml = `<testsuite name="outer">${'<testsuite name="x"/>'.repeat(20_000)}</testsuite>`;
+  const started = performance.now();
+  expect(JunitXml.merge([xml])).toContain(xml);
+  expect(performance.now() - started).toBeLessThan(2_000);
+});

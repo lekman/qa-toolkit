@@ -113,3 +113,13 @@ describe("TestSets", () => {
     expect(TestSets.FILE).toBe("qa.yaml");
   });
 });
+
+test("a double star can skip a whole directory segment", () => {
+  const set = {
+    ...TestSets.parse(FILE).file!.sets[0]!,
+    paths: ["apps/**/api"],
+  };
+  expect(TestSets.covers(set, "apps/api")).toBe(true);
+  expect(TestSets.covers(set, "apps/a/b/api")).toBe(true);
+  expect(TestSets.covers(set, "apps/otherapi")).toBe(false);
+});

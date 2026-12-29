@@ -34,21 +34,23 @@ sets:
     results: test-results/evidence
 ```
 
-| Field     | Required | Rule                                                                                                              |
-| --------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| `name`    | yes      | Lower case, digits, `.`, `_` and `-`. Unique in the file.                                                         |
-| `level`   | yes      | `unit`, `story` or `integration` for ordinary tests; `IQ`, `OQ`, `PQ` or `IU` for qualification tests.            |
-| `runner`  | yes      | The ID of a runner definition, such as `vitest`, `pytest` or `cucumber-js`.                                       |
-| `paths`   | yes      | Package folders relative to the repository root. `*` matches one folder name and `**` any depth; `.` is the root. |
-| `files`   | no       | Globs of the test files inside each package. The runner definition's globs when left out.                         |
-| `command` | no       | The command, run in each package folder. The runner definition's command when left out.                           |
-| `results` | no       | Where results land, relative to the package folder.                                                               |
-| `env`     | no       | Environment variables for the command.                                                                            |
+| Field     | Required | Rule                                                                                                                                                                                                |
+| --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`    | yes      | Lower case, digits, `.`, `_` and `-`. Unique in the file.                                                                                                                                           |
+| `level`   | yes      | `unit`, `story` or `integration` for ordinary tests; `IQ`, `OQ`, `PQ` or `IU` for qualification tests.                                                                                              |
+| `runner`  | yes      | The ID of a runner definition, such as `vitest`, `pytest` or `cucumber-js`.                                                                                                                         |
+| `paths`   | yes      | Package folders relative to the repository root. `*` matches one folder name and `**` any depth. A whole `**/` segment also matches no folder, so `apps/**/api` covers `apps/api`; `.` is the root. |
+| `files`   | no       | Globs of the test files inside each package. The runner definition's globs when left out.                                                                                                           |
+| `command` | no       | The command, run in each package folder. The runner definition's command when left out.                                                                                                             |
+| `results` | no       | Where results land, relative to the package folder.                                                                                                                                                 |
+| `env`     | no       | Environment variables for the command.                                                                                                                                                              |
 
 The level decides how results are read. A qualification set (IQ, OQ, PQ, IU)
 is read from the [qualify evidence](../../spec/qualify/README.md) its tests
 write. Every other set is read from JUnit XML, which every supported runner
-can write.
+can write. The JUnit reader skips comments, CDATA sections and processing
+instructions, so a test's captured output cannot add or fail a case, and it
+keeps nested `testsuite` elements whole when it merges reports.
 
 ## Reading It
 

@@ -23,7 +23,10 @@ const folderGlob = (glob: string): RegExp => {
   const g = TestSets.normalise(glob);
   for (let i = 0; i < g.length; i++) {
     const c = g[i] as string;
-    if (g.startsWith("**", i)) {
+    if ((i === 0 || g[i - 1] === "/") && g.startsWith("**/", i)) {
+      out += "(?:.*/)?";
+      i += 2;
+    } else if (g.startsWith("**", i)) {
       out += ".*";
       i++;
     } else if (c === "*") out += "[^/]*";
