@@ -59,3 +59,30 @@ Each of the first two was added after the mode before it let something through:
 
 Run `--history` before assuming the published repo is clean. It is the check
 that answers the question people actually mean.
+
+### When a Check Fails Instead of Passing
+
+A check that cannot read what it should scan exits 2, so an error is never
+reported as clean:
+
+- a term list that is not a valid extended regex;
+- a revision range for `--messages` that git cannot list;
+- a staged file or a history blob git cannot read.
+
+Terms match without regard to case in every mode, the commit message
+included. Staged paths are read with NUL separators, so names with spaces,
+renames and non-ASCII names are all scanned.
+
+### ESLint at Commit Time
+
+[pre-commit-eslint.sh](pre-commit-eslint.sh) fixes and re-stages a staged
+TypeScript or ESM file only when the whole file is staged. A partially staged
+file is linted from the index without fixes, so the hook never stages an edit
+the author left out. Its lint errors block the commit.
+
+`bun run hooks` reports a hook as live only when `core.hooksPath` points at
+this repository's `.githooks` or at Trunk, and the hook file is executable.
+`scripts/install-hooks.sh` stops when it cannot make the hooks executable.
+
+`scripts/release.ts` stops when the registry lookup fails for any reason other
+than "not found" (`E404`), rather than treating the package as new.
