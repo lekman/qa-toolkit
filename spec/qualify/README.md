@@ -500,7 +500,11 @@ dot (the temporary files of an interrupted atomic write), and:
    main run's file with the lowest test ID;
 5. turns every marker without a record into a record with outcome `error`,
    error type `DidNotFinish` and message `test started and did not finish`,
-   `startedAt` and `endedAt` from the marker, `durationMs` 0;
+   `startedAt` and `endedAt` from the marker, `durationMs` 0. A record pairs
+   with its marker only when both hold the same test `startedAt`. A retried
+   test overwrites its marker when it starts again, so a record left by an
+   earlier attempt beside a newer marker means the retry did not finish, and
+   the test is `DidNotFinish` too;
 6. re-applies the pattern redaction rules to every string as a second line of
    defence;
 7. writes the run file with tests sorted by `id`, `run.startedAt` the earliest
@@ -713,6 +717,17 @@ file. `import junit` exits the same way; its output defaults to
 `test-evidence.json` in the working directory. `validate` exits 0 when every file is valid and 2 otherwise. `report`
 exits 0 when the PDF is written, whatever the run's outcome, because a failed
 run needs its report too. It exits 2 for invalid input.
+
+`validate`, `trace` and `report` check every evidence file they read the same
+way, and any failed check is invalid input:
+
+- a `.sha256` sidecar next to the file must match its bytes. A missing sidecar
+  is not checked, but a sidecar that exists and cannot be read is invalid;
+- the file must match its schema: `trace.json` its own, every other file
+  `evidence.schema.json`;
+- the prefix of every test ID must equal its level (section 4);
+- the `summary` of a run file must equal the summary computed from its `tests`
+  and `cases`, so a hand-edited verdict or count cannot pass.
 
 The test run itself keeps the native runner's exit code.
 
