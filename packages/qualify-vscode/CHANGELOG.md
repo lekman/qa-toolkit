@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.1](https://github.com/lekman/qa-toolkit/compare/qualify-vscode@v0.2.0...qualify-vscode@v0.2.1) (2026-12-29)
+
+
+### Fixes
+
+* **qa:** accept only results this run produced and never clear a folder qa does not own ([#59](https://github.com/lekman/qa-toolkit/issues/59)) ([d57806b](https://github.com/lekman/qa-toolkit/commit/d57806b5a61794ff1fd9ab3ae799698319e37a4a))
+* **qualify-vscode:** keep failures, ambiguous cases and crashes visible ([#55](https://github.com/lekman/qa-toolkit/issues/55)) ([1574ec0](https://github.com/lekman/qa-toolkit/commit/1574ec0fd81a728fa10243dc64bf62b914beda90))
+
+
+### Documentation
+
+* align package guides with source versions and list the set tools ([#60](https://github.com/lekman/qa-toolkit/issues/60)) ([49cec96](https://github.com/lekman/qa-toolkit/commit/49cec969af79355ad1f063c1c12f3c21b131be0b))
+
 ## [0.2.0](https://github.com/lekman/qa-toolkit/compare/qualify-vscode@v0.1.1...qualify-vscode@v0.2.0) (2026-12-24)
 
 

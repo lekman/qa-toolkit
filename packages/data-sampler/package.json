@@ -1,6 +1,6 @@
 {
   "name": "@lekman/data-sampler",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Classification-first JSON test data: define grades, choose a spread, generate records that satisfy each grade.",
   "license": "MIT",
   "author": "Tobias Lekman",

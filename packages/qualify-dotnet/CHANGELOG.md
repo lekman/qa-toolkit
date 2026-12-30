@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.2](https://github.com/lekman/qa-toolkit/compare/qualify-dotnet@v0.3.1...qualify-dotnet@v0.3.2) (2026-12-29)
+
+
+### Fixes
+
+* **qualify:** pair records by start time and check every evidence file alike ([#58](https://github.com/lekman/qa-toolkit/issues/58)) ([9fa51f1](https://github.com/lekman/qa-toolkit/commit/9fa51f1059ad2907cd15fb0cfa177c493ff51cc9))
+
+
+### Documentation
+
+* align package guides with source versions and list the set tools ([#60](https://github.com/lekman/qa-toolkit/issues/60)) ([49cec96](https://github.com/lekman/qa-toolkit/commit/49cec969af79355ad1f063c1c12f3c21b131be0b))
+
 ## [0.3.1](https://github.com/lekman/qa-toolkit/compare/qualify-dotnet@v0.3.0...qualify-dotnet@v0.3.1) (2026-12-24)
 
 
